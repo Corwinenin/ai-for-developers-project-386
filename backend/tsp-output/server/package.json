@@ -1,0 +1,24 @@
+{
+  "name": "booking-api-server",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Generated TypeSpec server project.",
+  "private": true,
+  "scripts": {
+    "start": "node dist/src/index.js",
+    "build": "npm run build:typespec && tsc",
+    "build:typespec": "tsp compile --output-dir=\"..\" ../.."
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "@types/node": "^22.13.1",
+    "@types/swagger-ui-express": "^4.1.8",
+    "@types/express": "^5.0.6",
+    "@types/morgan": "^1.9.10"
+  },
+  "dependencies": {
+    "swagger-ui-express": "^5.0.1",
+    "express": "^5.3.0",
+    "morgan": "^1.12.0"
+  }
+}
