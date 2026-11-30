@@ -10,6 +10,9 @@ options:
   "@typespec/http-server-js":
     emitter-output-dir: "{output-dir}/server"
     express: true
+linter:
+  extends:
+    - "@typespec/compiler/all"
 # entrypoint: main.tsp                           # Main TypeSpec file (default: main.tsp)
 # extends: ../tspconfig.yaml                     # Extend another config file
 # emit:                                          # Emitter name
