@@ -1,0 +1,99 @@
+[tools]
+node = "26.13.1"
+actionlint = "1.7.12"
+gitleaks = "8.30.1"
+
+[tasks.install]
+description = "Install npm dependencies from the lockfiles"
+sources = [
+  "backend/package-lock.json",
+  "backend/tsp-output/server/package-lock.json",
+  "frontend/package-lock.json",
+]
+outputs = [
+  "backend/node_modules/.package-lock.json",
+  "backend/tsp-output/server/node_modules/.package-lock.json",
+  "frontend/node_modules/.package-lock.json",
+]
+run = [
+  "npm ci --prefix backend",
+  "npm ci --prefix backend/tsp-output/server",
+  "npm ci --prefix frontend",
+]
+
+[tasks."backend:lint"]
+description = "Lint the TypeSpec contract and the server code"
+depends = ["install"]
+dir = "backend"
+run = "npm run lint"
+
+[tasks."backend:generated"]
+description = "Fail if the committed generated code differs from a fresh compile of the contract"
+depends = ["install"]
+dir = "backend"
+run = [
+  "npx tsp compile .",
+  'test -z "$(git status --porcelain -- tsp-output)" || { git status --short -- tsp-output; echo "Generated code is out of date: run npx tsp compile . in backend and commit the result" >&2; exit 1; }',
+]
+
+[tasks."backend:build"]
+description = "Compile the Express server"
+depends = ["backend:generated"]
+dir = "backend/tsp-output/server"
+run = "npm run build"
+
+[tasks."backend:smoke"]
+description = "Start the backend in the background and check that it answers"
+depends = ["backend:build"]
+run = "scripts/backend-smoke.sh"
+
+[tasks."frontend:lint"]
+description = "Lint the frontend"
+depends = ["install"]
+dir = "frontend"
+run = "npm run lint"
+
+[tasks."frontend:test"]
+description = "Run the frontend tests"
+depends = ["install"]
+dir = "frontend"
+run = "npm test"
+
+[tasks."frontend:build"]
+description = "Type-check and build the frontend"
+depends = ["install"]
+dir = "frontend"
+run = "npm run build"
+
+[tasks.workflows]
+description = "Lint the GitHub Actions workflows"
+run = "actionlint"
+
+[tasks.secrets]
+description = "Scan the git history for secrets"
+run = "gitleaks git --no-banner --redact"
+
+[tasks."secrets:staged"]
+description = "Scan the staged changes for secrets"
+run = "gitleaks git --staged --no-banner --redact"
+
+[tasks.check]
+description = "Run every check. This is the single command for local runs and CI"
+depends = [
+  "backend:lint",
+  "backend:generated",
+  "backend:smoke",
+  "frontend:lint",
+  "frontend:test",
+  "frontend:build",
+  "workflows",
+  "secrets",
+]
+
+[tasks."pre-commit"]
+description = "Fast checks that the git pre-commit hook runs before every commit"
+depends = ["backend:lint", "frontend:lint", "workflows", "secrets:staged"]
+
+[tasks."hooks:install"]
+description = "Install the git pre-commit hook that runs mise run pre-commit"
+run = "mise generate git-pre-commit --write --task=pre-commit"
