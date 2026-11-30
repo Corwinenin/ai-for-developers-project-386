@@ -28,6 +28,14 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 - `@/` maps to `frontend/src/`. shadcn components go to `src/components/ui/`.
 - No API client generated from the OpenAPI spec yet.
 
+## Checks (mise)
+
+- `mise run check` runs every check: lint, generated-code sync, frontend tests and build, backend smoke test, workflow lint, secret scan. CI runs it on every push (`.github/workflows/ci.yml`).
+- Tool versions are pinned in `mise.toml` (node 26.13.1, actionlint 1.7.12, gitleaks 8.30.1). Run `mise install` first. `mise tasks` lists single tasks, such as `mise run frontend:test`.
+- The git pre-commit hook runs `mise run pre-commit` (fast checks). Install it once per clone with `mise run hooks:install`.
+- After changing `backend/main.tsp`, run `npx tsp compile .` in `backend` and commit the regenerated files. Otherwise `backend:generated` fails.
+- `scripts/backend-smoke.sh` starts the server in the background on port 3917 (`SMOKE_PORT`), checks `/widgets`, and stops the server.
+
 ## Before running anything
 
 - Look for manifests and task runners (`package.json`, `go.mod`, `pyproject.toml`, `Makefile`, etc.) before guessing a command.
