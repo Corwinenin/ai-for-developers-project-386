@@ -318,7 +318,7 @@ export const openApiDocument = {
       },
       Slot: {
         type: "object",
-        required: ["id", "startsAt"],
+        required: ["id", "startsAt", "status"],
         properties: {
           id: { type: "string", format: "uuid" },
           startsAt: {
@@ -326,6 +326,11 @@ export const openApiDocument = {
             format: "date-time",
             description:
               "ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.",
+          },
+          status: {
+            type: "string",
+            enum: ["free", "busy"],
+            description: "free: слот свободен; busy: слот занят встречей.",
           },
         },
         description:

@@ -53,6 +53,11 @@ export interface Slot {
    * ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.
    */
   startsAt: string;
+
+  /**
+   * free: слот свободен; busy: слот занят встречей.
+   */
+  status: "free" | "busy";
 }
 
 /**

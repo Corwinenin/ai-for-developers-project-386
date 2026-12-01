@@ -307,6 +307,7 @@ components:
       required:
         - id
         - startsAt
+        - status
       properties:
         id:
           type: string
@@ -315,4 +316,10 @@ components:
           type: string
           format: date-time
           description: ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.
+        status:
+          type: string
+          enum:
+            - free
+            - busy
+          description: 'free: слот свободен; busy: слот занят встречей.'
       description: 'Слот: возможный старт встречи внутри окна записи. Время в Europe/Moscow.'

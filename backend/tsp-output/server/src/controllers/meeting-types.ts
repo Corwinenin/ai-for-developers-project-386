@@ -76,6 +76,7 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
       {
         id: "mock-string",
         startsAt: "mock-string",
+        status: "free",
       },
     ];
   }
