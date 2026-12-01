@@ -10,17 +10,17 @@ import {
 import {
   MeetingTypes,
   MeetingType,
-  MeetingTypeCreate,
+  MeetingTypeInput,
   MeetingTypeCreated,
   Error,
   NotFoundResponse,
-  MeetingTypeCreateMergePatchUpdate,
+  MeetingTypeInputMergePatchUpdate,
   Slot,
   Meetings,
   Meeting,
   MeetingCreate,
   MeetingCreated,
-  ConflictResponse,
+  OverlapResponse,
 } from "../../models/all/booking-service.js";
 
 import { parseHeaderValueParameters } from "../../helpers/header.js";
@@ -77,7 +77,7 @@ export async function meeting_types_create(
       }
     });
     __ctx_6.request.on("error", reject);
-  })) as MeetingTypeCreate;
+  })) as MeetingTypeInput;
 
   let __result_7: MeetingTypeCreated | Error;
 
@@ -159,7 +159,7 @@ export async function meeting_types_update(
       }
     });
     __ctx_16.request.on("error", reject);
-  })) as MeetingTypeCreateMergePatchUpdate;
+  })) as MeetingTypeInputMergePatchUpdate;
 
   let __result_17: MeetingType | NotFoundResponse | Error;
 
@@ -297,7 +297,7 @@ export async function meetings_create(
     __ctx_34.request.on("error", reject);
   })) as MeetingCreate;
 
-  let __result_35: MeetingCreated | NotFoundResponse | ConflictResponse | Error;
+  let __result_35: MeetingCreated | NotFoundResponse | OverlapResponse | Error;
 
   try {
     __result_35 = await __operations_36.create(__ctx_34, __body_38);

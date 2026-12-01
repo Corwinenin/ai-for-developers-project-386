@@ -5,9 +5,9 @@ import {
   MeetingType,
   MeetingTypeCreated,
   Error,
-  MeetingTypeCreate,
+  MeetingTypeInput,
   NotFoundResponse,
-  MeetingTypeCreateMergePatchUpdate,
+  MeetingTypeInputMergePatchUpdate,
   Slot,
 } from "../generated/models/all/booking-service.js";
 
@@ -28,7 +28,7 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
 
   async create(
     ctx: HttpContext,
-    body: MeetingTypeCreate,
+    body: MeetingTypeInput,
   ): Promise<MeetingTypeCreated | Error> {
     return {
       statusCode: 201,
@@ -54,7 +54,7 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
   async update(
     ctx: HttpContext,
     id: string,
-    body: MeetingTypeCreateMergePatchUpdate,
+    body: MeetingTypeInputMergePatchUpdate,
   ): Promise<MeetingType | NotFoundResponse | Error> {
     return {
       id: "mock-string",
@@ -74,6 +74,7 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
   ): Promise<Slot[] | NotFoundResponse> {
     return [
       {
+        id: "mock-string",
         startsAt: "mock-string",
       },
     ];

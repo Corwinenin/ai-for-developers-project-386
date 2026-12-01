@@ -5,17 +5,11 @@ import { SlotsOptions } from "../synthetic.js";
 /**
  * Тип встречи: шаблон встречи с названием, описанием и длительностью.
  */
-export interface MeetingType {
+export interface MeetingType extends MeetingTypeInput {
   id: string;
-
-  name: string;
-
-  description?: string;
-
-  durationMinutes: number;
 }
 
-export interface MeetingTypeCreate {
+export interface MeetingTypeInput {
   name: string;
 
   description?: string;
@@ -41,7 +35,7 @@ export interface NotFoundResponse {
   body: Error;
 }
 
-export interface MeetingTypeCreateMergePatchUpdate {
+export interface MeetingTypeInputMergePatchUpdate {
   name?: string;
 
   description?: string | null;
@@ -50,30 +44,32 @@ export interface MeetingTypeCreateMergePatchUpdate {
 }
 
 /**
- * Слот: возможный старт встречи внутри окна записи.
+ * Слот: возможный старт встречи внутри окна записи. Время в Europe/Moscow.
  */
 export interface Slot {
+  id: string;
+
+  /**
+   * ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.
+   */
   startsAt: string;
 }
 
 /**
  * Встреча: занятый слот с именем гостя.
  */
-export interface Meeting {
+export interface Meeting extends MeetingCreate {
   id: string;
 
-  meetingTypeId: string;
-
-  startsAt: string;
-
   endsAt: string;
-
-  guestName: string;
 }
 
 export interface MeetingCreate {
   meetingTypeId: string;
 
+  /**
+   * ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.
+   */
   startsAt: string;
 
   guestName: string;
@@ -85,7 +81,7 @@ export interface MeetingCreated {
   body: Meeting;
 }
 
-export interface ConflictResponse {
+export interface OverlapResponse {
   statusCode: 409;
 
   body: Error;
@@ -102,7 +98,7 @@ export interface MeetingTypes<Context = unknown> {
    */
   create(
     ctx: Context,
-    body: MeetingTypeCreate,
+    body: MeetingTypeInput,
   ): Promise<MeetingTypeCreated | Error>;
 
   /**
@@ -116,7 +112,7 @@ export interface MeetingTypes<Context = unknown> {
   update(
     ctx: Context,
     id: string,
-    body: MeetingTypeCreateMergePatchUpdate,
+    body: MeetingTypeInputMergePatchUpdate,
   ): Promise<MeetingType | NotFoundResponse | Error>;
 
   /**
@@ -125,7 +121,9 @@ export interface MeetingTypes<Context = unknown> {
   delete(ctx: Context, id: string): Promise<void | NotFoundResponse>;
 
   /**
-   * Слоты окна записи: 14 календарных дней, начиная с fromDate (по умолчанию сегодня).
+   * Слоты окна записи: 14 календарных дней, начиная с fromDate
+   * (по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,
+   * шаг стартов 15 минут.
    */
   slots(
     ctx: Context,
@@ -146,5 +144,5 @@ export interface Meetings<Context = unknown> {
   create(
     ctx: Context,
     body: MeetingCreate,
-  ): Promise<MeetingCreated | NotFoundResponse | ConflictResponse | Error>;
+  ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | Error>;
 }

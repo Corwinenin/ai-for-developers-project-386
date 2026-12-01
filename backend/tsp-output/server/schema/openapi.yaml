@@ -46,7 +46,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MeetingTypeCreate'
+              $ref: '#/components/schemas/MeetingTypeInput'
   /meeting-types/{id}:
     get:
       operationId: MeetingTypes_read
@@ -107,7 +107,7 @@ paths:
         content:
           application/merge-patch+json:
             schema:
-              $ref: '#/components/schemas/MeetingTypeCreateMergePatchUpdate'
+              $ref: '#/components/schemas/MeetingTypeInputMergePatchUpdate'
     delete:
       operationId: MeetingTypes_delete
       description: Удалить тип встречи.
@@ -131,7 +131,10 @@ paths:
   /meeting-types/{id}/slots:
     get:
       operationId: MeetingTypes_slots
-      description: 'Слоты окна записи: 14 календарных дней, начиная с fromDate (по умолчанию сегодня).'
+      description: |-
+        Слоты окна записи: 14 календарных дней, начиная с fromDate
+        (по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,
+        шаг стартов 15 минут.
       parameters:
         - name: id
           in: path
@@ -231,25 +234,16 @@ components:
       type: object
       required:
         - id
-        - meetingTypeId
-        - startsAt
         - endsAt
-        - guestName
       properties:
         id:
           type: string
           format: uuid
-        meetingTypeId:
-          type: string
-          format: uuid
-        startsAt:
-          type: string
-          format: date-time
         endsAt:
           type: string
           format: date-time
-        guestName:
-          type: string
+      allOf:
+        - $ref: '#/components/schemas/MeetingCreate'
       description: 'Встреча: занятый слот с именем гостя.'
     MeetingCreate:
       type: object
@@ -264,6 +258,7 @@ components:
         startsAt:
           type: string
           format: date-time
+          description: ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.
         guestName:
           type: string
           minLength: 1
@@ -271,21 +266,14 @@ components:
       type: object
       required:
         - id
-        - name
-        - durationMinutes
       properties:
         id:
           type: string
           format: uuid
-        name:
-          type: string
-        description:
-          type: string
-        durationMinutes:
-          type: integer
-          format: int32
+      allOf:
+        - $ref: '#/components/schemas/MeetingTypeInput'
       description: 'Тип встречи: шаблон встречи с названием, описанием и длительностью.'
-    MeetingTypeCreate:
+    MeetingTypeInput:
       type: object
       required:
         - name
@@ -300,7 +288,7 @@ components:
           type: integer
           format: int32
           minimum: 1
-    MeetingTypeCreateMergePatchUpdate:
+    MeetingTypeInputMergePatchUpdate:
       type: object
       properties:
         name:
@@ -317,9 +305,14 @@ components:
     Slot:
       type: object
       required:
+        - id
         - startsAt
       properties:
+        id:
+          type: string
+          format: uuid
         startsAt:
           type: string
           format: date-time
-      description: 'Слот: возможный старт встречи внутри окна записи.'
+          description: ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.
+      description: 'Слот: возможный старт встречи внутри окна записи. Время в Europe/Moscow.'

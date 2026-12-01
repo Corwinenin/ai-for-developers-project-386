@@ -53,7 +53,7 @@ export const openApiDocument = {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/MeetingTypeCreate" },
+              schema: { $ref: "#/components/schemas/MeetingTypeInput" },
             },
           },
         },
@@ -134,7 +134,7 @@ export const openApiDocument = {
           content: {
             "application/merge-patch+json": {
               schema: {
-                $ref: "#/components/schemas/MeetingTypeCreateMergePatchUpdate",
+                $ref: "#/components/schemas/MeetingTypeInputMergePatchUpdate",
               },
             },
           },
@@ -172,7 +172,7 @@ export const openApiDocument = {
       get: {
         operationId: "MeetingTypes_slots",
         description:
-          "Слоты окна записи: 14 календарных дней, начиная с fromDate (по умолчанию сегодня).",
+          "Слоты окна записи: 14 календарных дней, начиная с fromDate\n(по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,\nшаг стартов 15 минут.",
         parameters: [
           {
             name: "id",
@@ -286,24 +286,7 @@ export const openApiDocument = {
   },
   components: {
     schemas: {
-      MeetingType: {
-        type: "object",
-        required: ["id", "name", "durationMinutes"],
-        properties: {
-          id: { type: "string", format: "uuid" },
-          name: { type: "string" },
-          description: { type: "string" },
-          durationMinutes: { type: "integer", format: "int32" },
-        },
-        description:
-          "Тип встречи: шаблон встречи с названием, описанием и длительностью.",
-      },
-      Error: {
-        type: "object",
-        required: ["code", "message"],
-        properties: { code: { type: "string" }, message: { type: "string" } },
-      },
-      MeetingTypeCreate: {
+      MeetingTypeInput: {
         type: "object",
         required: ["name", "durationMinutes"],
         properties: {
@@ -312,7 +295,20 @@ export const openApiDocument = {
           durationMinutes: { type: "integer", format: "int32", minimum: 1 },
         },
       },
-      MeetingTypeCreateMergePatchUpdate: {
+      MeetingType: {
+        type: "object",
+        required: ["id"],
+        properties: { id: { type: "string", format: "uuid" } },
+        allOf: [{ $ref: "#/components/schemas/MeetingTypeInput" }],
+        description:
+          "Тип встречи: шаблон встречи с названием, описанием и длительностью.",
+      },
+      Error: {
+        type: "object",
+        required: ["code", "message"],
+        properties: { code: { type: "string" }, message: { type: "string" } },
+      },
+      MeetingTypeInputMergePatchUpdate: {
         type: "object",
         properties: {
           name: { type: "string", minLength: 1 },
@@ -322,30 +318,42 @@ export const openApiDocument = {
       },
       Slot: {
         type: "object",
-        required: ["startsAt"],
-        properties: { startsAt: { type: "string", format: "date-time" } },
-        description: "Слот: возможный старт встречи внутри окна записи.",
-      },
-      Meeting: {
-        type: "object",
-        required: ["id", "meetingTypeId", "startsAt", "endsAt", "guestName"],
+        required: ["id", "startsAt"],
         properties: {
           id: { type: "string", format: "uuid" },
-          meetingTypeId: { type: "string", format: "uuid" },
-          startsAt: { type: "string", format: "date-time" },
-          endsAt: { type: "string", format: "date-time" },
-          guestName: { type: "string" },
+          startsAt: {
+            type: "string",
+            format: "date-time",
+            description:
+              "ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.",
+          },
         },
-        description: "Встреча: занятый слот с именем гостя.",
+        description:
+          "Слот: возможный старт встречи внутри окна записи. Время в Europe/Moscow.",
       },
       MeetingCreate: {
         type: "object",
         required: ["meetingTypeId", "startsAt", "guestName"],
         properties: {
           meetingTypeId: { type: "string", format: "uuid" },
-          startsAt: { type: "string", format: "date-time" },
+          startsAt: {
+            type: "string",
+            format: "date-time",
+            description:
+              "ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00.",
+          },
           guestName: { type: "string", minLength: 1 },
         },
+      },
+      Meeting: {
+        type: "object",
+        required: ["id", "endsAt"],
+        properties: {
+          id: { type: "string", format: "uuid" },
+          endsAt: { type: "string", format: "date-time" },
+        },
+        allOf: [{ $ref: "#/components/schemas/MeetingCreate" }],
+        description: "Встреча: занятый слот с именем гостя.",
       },
     },
   },

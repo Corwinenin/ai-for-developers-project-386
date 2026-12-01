@@ -5,7 +5,7 @@ import {
   Meeting,
   MeetingCreated,
   NotFoundResponse,
-  ConflictResponse,
+  OverlapResponse,
   Error,
   MeetingCreate,
 } from "../generated/models/all/booking-service.js";
@@ -17,9 +17,9 @@ export class MeetingsImpl implements Meetings<HttpContext> {
     return [
       {
         id: "mock-string",
+        endsAt: "mock-string",
         meetingTypeId: "mock-string",
         startsAt: "mock-string",
-        endsAt: "mock-string",
         guestName: "mock-string",
       },
     ];
@@ -28,14 +28,14 @@ export class MeetingsImpl implements Meetings<HttpContext> {
   async create(
     ctx: HttpContext,
     body: MeetingCreate,
-  ): Promise<MeetingCreated | NotFoundResponse | ConflictResponse | Error> {
+  ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | Error> {
     return {
       statusCode: 201,
       body: {
         id: "mock-string",
+        endsAt: "mock-string",
         meetingTypeId: "mock-string",
         startsAt: "mock-string",
-        endsAt: "mock-string",
         guestName: "mock-string",
       },
     };

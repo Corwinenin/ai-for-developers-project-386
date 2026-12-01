@@ -6,15 +6,12 @@ using Http;
 namespace BookingService;
 
 /** Тип встречи: шаблон встречи с названием, описанием и длительностью. */
-model MeetingType {
+model MeetingType extends MeetingTypeInput {
   @format("uuid")
   id: string;
-  name: string;
-  description?: string;
-  durationMinutes: int32;
 }
 
-model MeetingTypeCreate {
+model MeetingTypeInput {
   @minLength(1)
   name: string;
   description?: string;
@@ -22,28 +19,27 @@ model MeetingTypeCreate {
   durationMinutes: int32;
 }
 
-/** Слот: возможный старт встречи внутри окна записи. */
+/** Слот: возможный старт встречи внутри окна записи. Время в Europe/Moscow. */
 model Slot {
+  @format("uuid")
+  id: string;
+  /** ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00. */
   @format("date-time")
   startsAt: string;
 }
 
 /** Встреча: занятый слот с именем гостя. */
-model Meeting {
+model Meeting extends MeetingCreate {
   @format("uuid")
   id: string;
-  @format("uuid")
-  meetingTypeId: string;
-  @format("date-time")
-  startsAt: string;
   @format("date-time")
   endsAt: string;
-  guestName: string;
 }
 
 model MeetingCreate {
   @format("uuid")
   meetingTypeId: string;
+  /** ISO 8601 с явным смещением, например 2026-12-10T09:00:00+03:00. */
   @format("date-time")
   startsAt: string;
   @minLength(1)
@@ -71,7 +67,7 @@ model NotFoundResponse {
   @body body: Error;
 }
 
-model ConflictResponse {
+model OverlapResponse {
   @statusCode statusCode: 409;
   @body body: Error;
 }
@@ -83,7 +79,7 @@ interface MeetingTypes {
   @get list(): MeetingType[];
 
   /** Создать тип встречи. */
-  @post create(@body body: MeetingTypeCreate): MeetingTypeCreated | Error;
+  @post create(@body body: MeetingTypeInput): MeetingTypeCreated | Error;
 
   /** Прочитать тип встречи. */
   @get read(@path id: string): MeetingType | NotFoundResponse;
@@ -91,16 +87,23 @@ interface MeetingTypes {
   /** Изменить тип встречи. */
   @patch update(
     @path id: string,
-    @body body: MergePatchUpdate<MeetingTypeCreate>,
+    @body body: MergePatchUpdate<MeetingTypeInput>,
   ): MeetingType | NotFoundResponse | Error;
 
   /** Удалить тип встречи. */
   @delete delete(@path id: string): void | NotFoundResponse;
 
-  /** Слоты окна записи: 14 календарных дней, начиная с fromDate (по умолчанию сегодня). */
+  /**
+   * Слоты окна записи: 14 календарных дней, начиная с fromDate
+   * (по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,
+   * шаг стартов 15 минут.
+   */
   @route("{id}/slots")
   @get
-  slots(@path id: string, @query("from") @format("date") fromDate?: string): Slot[] | NotFoundResponse;
+  slots(
+    @path id: string,
+    @query("from") @format("date") fromDate?: string,
+  ): Slot[] | NotFoundResponse;
 }
 
 @route("/meetings")
@@ -112,5 +115,5 @@ interface Meetings {
   /** Записать гостя на свободный слот. */
   @post create(
     @body body: MeetingCreate,
-  ): MeetingCreated | NotFoundResponse | ConflictResponse | Error;
+  ): MeetingCreated | NotFoundResponse | OverlapResponse | Error;
 }
