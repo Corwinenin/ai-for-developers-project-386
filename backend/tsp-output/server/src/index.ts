@@ -27,6 +27,11 @@ const SWAGGER_UI_PATH = process.env.SWAGGER_UI_PATH || "/.api-docs";
 
 addSwaggerUi(SWAGGER_UI_PATH, app);
 
+const FRONTEND_DIR = process.env.FRONTEND_DIR;
+if (FRONTEND_DIR) {
+  app.use(express.static(FRONTEND_DIR));
+}
+
 app.use(router.expressMiddleware);
 
 app.listen(PORT, () => {

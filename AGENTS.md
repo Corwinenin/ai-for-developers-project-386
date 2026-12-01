@@ -14,7 +14,8 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 - `mise install` once, then `mise run check` before pushing. It runs every check. `mise tasks` lists the single tasks.
 - Dev servers: `npm run dev` in `frontend/` (port 5173). Backend: `npm run build && npm start` in `backend/tsp-output/server/` (port 3000).
 - Git pre-commit hook: `mise run hooks:install` once per clone.
-- No Docker commands exist yet. Do not invent them.
+- Docker: `docker compose up --build` in the repo root builds one image (frontend and backend) and serves it on http://localhost:3000. Requires Docker Desktop running.
+- `backend/tsp-output/server/src/index.ts` serves `FRONTEND_DIR` as static files. It is a scaffold file, so `hsjs-scaffold --force` overwrites this change.
 
 ## Rules
 
