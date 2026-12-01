@@ -2,44 +2,40 @@
 
 export const openApiDocument = {
   openapi: "3.0.0",
-  info: { title: "Widget Service", version: "0.0.0" },
-  tags: [{ name: "Widgets" }],
+  info: { title: "Запись на звонок", version: "0.0.0" },
+  tags: [{ name: "Meeting types" }, { name: "Meetings" }],
   paths: {
-    "/widgets": {
+    "/meeting-types": {
       get: {
-        operationId: "Widgets_list",
-        description: "List widgets",
+        operationId: "MeetingTypes_list",
+        description: "Список типов встреч.",
         parameters: [],
         responses: {
           "200": {
             description: "The request has succeeded.",
             content: {
               "application/json": {
-                schema: { $ref: "#/components/schemas/WidgetList" },
-              },
-            },
-          },
-          default: {
-            description: "An unexpected error response.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Error" },
+                schema: {
+                  type: "array",
+                  items: { $ref: "#/components/schemas/MeetingType" },
+                },
               },
             },
           },
         },
-        tags: ["Widgets"],
+        tags: ["Meeting types"],
       },
       post: {
-        operationId: "Widgets_create",
-        description: "Create a widget",
+        operationId: "MeetingTypes_create",
+        description: "Создать тип встречи.",
         parameters: [],
         responses: {
-          "200": {
-            description: "The request has succeeded.",
+          "201": {
+            description:
+              "The request has succeeded and a new resource has been created as a result.",
             content: {
               "application/json": {
-                schema: { $ref: "#/components/schemas/Widget" },
+                schema: { $ref: "#/components/schemas/MeetingType" },
               },
             },
           },
@@ -52,21 +48,21 @@ export const openApiDocument = {
             },
           },
         },
-        tags: ["Widgets"],
+        tags: ["Meeting types"],
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/Widget" },
+              schema: { $ref: "#/components/schemas/MeetingTypeCreate" },
             },
           },
         },
       },
     },
-    "/widgets/{id}": {
+    "/meeting-types/{id}": {
       get: {
-        operationId: "Widgets_read",
-        description: "Read widgets",
+        operationId: "MeetingTypes_read",
+        description: "Прочитать тип встречи.",
         parameters: [
           {
             name: "id",
@@ -80,12 +76,12 @@ export const openApiDocument = {
             description: "The request has succeeded.",
             content: {
               "application/json": {
-                schema: { $ref: "#/components/schemas/Widget" },
+                schema: { $ref: "#/components/schemas/MeetingType" },
               },
             },
           },
-          default: {
-            description: "An unexpected error response.",
+          "404": {
+            description: "The server cannot find the requested resource.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
@@ -93,11 +89,11 @@ export const openApiDocument = {
             },
           },
         },
-        tags: ["Widgets"],
+        tags: ["Meeting types"],
       },
       patch: {
-        operationId: "Widgets_update",
-        description: "Update a widget",
+        operationId: "MeetingTypes_update",
+        description: "Изменить тип встречи.",
         parameters: [
           {
             name: "id",
@@ -111,7 +107,15 @@ export const openApiDocument = {
             description: "The request has succeeded.",
             content: {
               "application/json": {
-                schema: { $ref: "#/components/schemas/Widget" },
+                schema: { $ref: "#/components/schemas/MeetingType" },
+              },
+            },
+          },
+          "404": {
+            description: "The server cannot find the requested resource.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
               },
             },
           },
@@ -124,19 +128,21 @@ export const openApiDocument = {
             },
           },
         },
-        tags: ["Widgets"],
+        tags: ["Meeting types"],
         requestBody: {
           required: true,
           content: {
             "application/merge-patch+json": {
-              schema: { $ref: "#/components/schemas/WidgetMergePatchUpdate" },
+              schema: {
+                $ref: "#/components/schemas/MeetingTypeCreateMergePatchUpdate",
+              },
             },
           },
         },
       },
       delete: {
-        operationId: "Widgets_delete",
-        description: "Delete a widget",
+        operationId: "MeetingTypes_delete",
+        description: "Удалить тип встречи.",
         parameters: [
           {
             name: "id",
@@ -150,8 +156,8 @@ export const openApiDocument = {
             description:
               "There is no content to send for this request, but the headers may be useful. ",
           },
-          default: {
-            description: "An unexpected error response.",
+          "404": {
+            description: "The server cannot find the requested resource.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
@@ -159,13 +165,14 @@ export const openApiDocument = {
             },
           },
         },
-        tags: ["Widgets"],
+        tags: ["Meeting types"],
       },
     },
-    "/widgets/{id}/analyze": {
-      post: {
-        operationId: "Widgets_analyze",
-        description: "Analyze a widget",
+    "/meeting-types/{id}/slots": {
+      get: {
+        operationId: "MeetingTypes_slots",
+        description:
+          "Слоты окна записи: 14 календарных дней, начиная с fromDate (по умолчанию сегодня).",
         parameters: [
           {
             name: "id",
@@ -173,13 +180,86 @@ export const openApiDocument = {
             required: true,
             schema: { type: "string" },
           },
+          {
+            name: "from",
+            in: "query",
+            required: false,
+            schema: { type: "string", format: "date" },
+            explode: false,
+          },
         ],
         responses: {
           "200": {
             description: "The request has succeeded.",
             content: {
               "application/json": {
-                schema: { $ref: "#/components/schemas/AnalyzeResult" },
+                schema: {
+                  type: "array",
+                  items: { $ref: "#/components/schemas/Slot" },
+                },
+              },
+            },
+          },
+          "404": {
+            description: "The server cannot find the requested resource.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+        },
+        tags: ["Meeting types"],
+      },
+    },
+    "/meetings": {
+      get: {
+        operationId: "Meetings_list",
+        description: "Предстоящие встречи владельца, по времени начала.",
+        parameters: [],
+        responses: {
+          "200": {
+            description: "The request has succeeded.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "array",
+                  items: { $ref: "#/components/schemas/Meeting" },
+                },
+              },
+            },
+          },
+        },
+        tags: ["Meetings"],
+      },
+      post: {
+        operationId: "Meetings_create",
+        description: "Записать гостя на свободный слот.",
+        parameters: [],
+        responses: {
+          "201": {
+            description:
+              "The request has succeeded and a new resource has been created as a result.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Meeting" },
+              },
+            },
+          },
+          "404": {
+            description: "The server cannot find the requested resource.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          "409": {
+            description:
+              "The request conflicts with the current state of the server.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
               },
             },
           },
@@ -192,51 +272,80 @@ export const openApiDocument = {
             },
           },
         },
-        tags: ["Widgets"],
+        tags: ["Meetings"],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/MeetingCreate" },
+            },
+          },
+        },
       },
     },
   },
   components: {
     schemas: {
-      Widget: {
+      MeetingType: {
         type: "object",
-        required: ["id", "weight", "color"],
+        required: ["id", "name", "durationMinutes"],
         properties: {
-          id: { type: "string" },
-          weight: { type: "integer", format: "int32" },
-          color: { type: "string", enum: ["red", "blue"] },
+          id: { type: "string", format: "uuid" },
+          name: { type: "string" },
+          description: { type: "string" },
+          durationMinutes: { type: "integer", format: "int32" },
         },
-      },
-      WidgetList: {
-        type: "object",
-        required: ["items"],
-        properties: {
-          items: {
-            type: "array",
-            items: { $ref: "#/components/schemas/Widget" },
-          },
-        },
+        description:
+          "Тип встречи: шаблон встречи с названием, описанием и длительностью.",
       },
       Error: {
         type: "object",
         required: ["code", "message"],
+        properties: { code: { type: "string" }, message: { type: "string" } },
+      },
+      MeetingTypeCreate: {
+        type: "object",
+        required: ["name", "durationMinutes"],
         properties: {
-          code: { type: "integer", format: "int32" },
-          message: { type: "string" },
+          name: { type: "string", minLength: 1 },
+          description: { type: "string" },
+          durationMinutes: { type: "integer", format: "int32", minimum: 1 },
         },
       },
-      WidgetMergePatchUpdate: {
+      MeetingTypeCreateMergePatchUpdate: {
         type: "object",
         properties: {
-          id: { type: "string" },
-          weight: { type: "integer", format: "int32" },
-          color: { type: "string", enum: ["red", "blue"] },
+          name: { type: "string", minLength: 1 },
+          description: { type: "string", nullable: true },
+          durationMinutes: { type: "integer", format: "int32", minimum: 1 },
         },
       },
-      AnalyzeResult: {
+      Slot: {
         type: "object",
-        required: ["id", "analysis"],
-        properties: { id: { type: "string" }, analysis: { type: "string" } },
+        required: ["startsAt"],
+        properties: { startsAt: { type: "string", format: "date-time" } },
+        description: "Слот: возможный старт встречи внутри окна записи.",
+      },
+      Meeting: {
+        type: "object",
+        required: ["id", "meetingTypeId", "startsAt", "endsAt", "guestName"],
+        properties: {
+          id: { type: "string", format: "uuid" },
+          meetingTypeId: { type: "string", format: "uuid" },
+          startsAt: { type: "string", format: "date-time" },
+          endsAt: { type: "string", format: "date-time" },
+          guestName: { type: "string" },
+        },
+        description: "Встреча: занятый слот с именем гостя.",
+      },
+      MeetingCreate: {
+        type: "object",
+        required: ["meetingTypeId", "startsAt", "guestName"],
+        properties: {
+          meetingTypeId: { type: "string", format: "uuid" },
+          startsAt: { type: "string", format: "date-time" },
+          guestName: { type: "string", minLength: 1 },
+        },
       },
     },
   },

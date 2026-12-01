@@ -8,21 +8,28 @@ import {
 } from "../../helpers/http.js";
 
 import {
-  Widgets,
-  WidgetList,
+  MeetingTypes,
+  MeetingType,
+  MeetingTypeCreate,
+  MeetingTypeCreated,
   Error,
-  Widget,
-  WidgetMergePatchUpdate,
-  AnalyzeResult,
-} from "../../models/all/demo-service.js";
+  NotFoundResponse,
+  MeetingTypeCreateMergePatchUpdate,
+  Slot,
+  Meetings,
+  Meeting,
+  MeetingCreate,
+  MeetingCreated,
+  ConflictResponse,
+} from "../../models/all/booking-service.js";
 
 import { parseHeaderValueParameters } from "../../helpers/header.js";
 
-export async function widgets_list(
+export async function meeting_types_list(
   __ctx_2: HttpContext,
-  __operations_4: Widgets,
+  __operations_4: MeetingTypes,
 ): Promise<void> {
-  let __result_3: WidgetList | Error;
+  let __result_3: MeetingType[];
 
   try {
     __result_3 = await __operations_4.list(__ctx_2);
@@ -32,97 +39,94 @@ export async function widgets_list(
     } else throw e;
   }
 
-  if ("items" in __result_3) {
-    __ctx_2.response.setHeader("content-type", "application/json");
-    __ctx_2.response.end(globalThis.JSON.stringify(__result_3));
-  } else if ("code" in __result_3) {
-    __ctx_2.response.setHeader("content-type", "application/json");
-    __ctx_2.response.end(globalThis.JSON.stringify(__result_3));
-  }
+  __ctx_2.response.setHeader("content-type", "application/json");
+  __ctx_2.response.end(globalThis.JSON.stringify(__result_3));
 }
 
-export async function widgets_read(
+export async function meeting_types_create(
   __ctx_6: HttpContext,
-  __operations_8: Widgets,
-  id: string,
+  __operations_8: MeetingTypes,
 ): Promise<void> {
-  let __result_7: Widget | Error;
+  const __contentType_11 = parseHeaderValueParameters(
+    __ctx_6.request.headers["content-type"] as string | undefined,
+  );
+  if (__contentType_11?.value !== "application/json") {
+    return __ctx_6.errorHandlers.onInvalidRequest(
+      __ctx_6,
+      "/meeting-types",
+      `unexpected "content-type": '${__contentType_11?.value}', expected '"application/json"'`,
+    );
+  }
+
+  const __body_10 = (await new Promise(function parseBody(resolve, reject) {
+    const chunks: Array<Buffer> = [];
+    __ctx_6.request.on("data", function appendChunk(chunk) {
+      chunks.push(chunk);
+    });
+    __ctx_6.request.on("end", function finalize() {
+      try {
+        const body = Buffer.concat(chunks).toString();
+        resolve(JSON.parse(body));
+      } catch {
+        __ctx_6.errorHandlers.onInvalidRequest(
+          __ctx_6,
+          "/meeting-types",
+          "invalid JSON in request body",
+        );
+        reject();
+      }
+    });
+    __ctx_6.request.on("error", reject);
+  })) as MeetingTypeCreate;
+
+  let __result_7: MeetingTypeCreated | Error;
 
   try {
-    __result_7 = await __operations_8.read(__ctx_6, id);
+    __result_7 = await __operations_8.create(__ctx_6, __body_10);
   } catch (e) {
     if (__isHttpResponder_0(e)) {
       return e[__httpResponderSymbol_1](__ctx_6);
     } else throw e;
   }
 
-  if ("id" in __result_7) {
+  if ("statusCode" in __result_7 && __result_7.statusCode === 201) {
+    __ctx_6.response.statusCode = 201;
     __ctx_6.response.setHeader("content-type", "application/json");
-    __ctx_6.response.end(globalThis.JSON.stringify(__result_7));
+    __ctx_6.response.end(globalThis.JSON.stringify(__result_7.body));
   } else if ("code" in __result_7) {
     __ctx_6.response.setHeader("content-type", "application/json");
     __ctx_6.response.end(globalThis.JSON.stringify(__result_7));
   }
 }
 
-export async function widgets_create(
-  __ctx_10: HttpContext,
-  __operations_12: Widgets,
+export async function meeting_types_read(
+  __ctx_12: HttpContext,
+  __operations_14: MeetingTypes,
+  id: string,
 ): Promise<void> {
-  const __contentType_15 = parseHeaderValueParameters(
-    __ctx_10.request.headers["content-type"] as string | undefined,
-  );
-  if (__contentType_15?.value !== "application/json") {
-    return __ctx_10.errorHandlers.onInvalidRequest(
-      __ctx_10,
-      "/widgets",
-      `unexpected "content-type": '${__contentType_15?.value}', expected '"application/json"'`,
-    );
-  }
-
-  const __body_14 = (await new Promise(function parseBody(resolve, reject) {
-    const chunks: Array<Buffer> = [];
-    __ctx_10.request.on("data", function appendChunk(chunk) {
-      chunks.push(chunk);
-    });
-    __ctx_10.request.on("end", function finalize() {
-      try {
-        const body = Buffer.concat(chunks).toString();
-        resolve(JSON.parse(body));
-      } catch {
-        __ctx_10.errorHandlers.onInvalidRequest(
-          __ctx_10,
-          "/widgets",
-          "invalid JSON in request body",
-        );
-        reject();
-      }
-    });
-    __ctx_10.request.on("error", reject);
-  })) as Widget;
-
-  let __result_11: Widget | Error;
+  let __result_13: MeetingType | NotFoundResponse;
 
   try {
-    __result_11 = await __operations_12.create(__ctx_10, __body_14);
+    __result_13 = await __operations_14.read(__ctx_12, id);
   } catch (e) {
     if (__isHttpResponder_0(e)) {
-      return e[__httpResponderSymbol_1](__ctx_10);
+      return e[__httpResponderSymbol_1](__ctx_12);
     } else throw e;
   }
 
-  if ("id" in __result_11) {
-    __ctx_10.response.setHeader("content-type", "application/json");
-    __ctx_10.response.end(globalThis.JSON.stringify(__result_11));
-  } else if ("code" in __result_11) {
-    __ctx_10.response.setHeader("content-type", "application/json");
-    __ctx_10.response.end(globalThis.JSON.stringify(__result_11));
+  if ("id" in __result_13) {
+    __ctx_12.response.setHeader("content-type", "application/json");
+    __ctx_12.response.end(globalThis.JSON.stringify(__result_13));
+  } else if ("statusCode" in __result_13 && __result_13.statusCode === 404) {
+    __ctx_12.response.statusCode = 404;
+    __ctx_12.response.setHeader("content-type", "application/json");
+    __ctx_12.response.end(globalThis.JSON.stringify(__result_13.body));
   }
 }
 
-export async function widgets_update(
+export async function meeting_types_update(
   __ctx_16: HttpContext,
-  __operations_18: Widgets,
+  __operations_18: MeetingTypes,
   id: string,
 ): Promise<void> {
   const __contentType_21 = parseHeaderValueParameters(
@@ -131,7 +135,7 @@ export async function widgets_update(
   if (__contentType_21?.value !== "application/merge-patch+json") {
     return __ctx_16.errorHandlers.onInvalidRequest(
       __ctx_16,
-      "/widgets/{id}",
+      "/meeting-types/{id}",
       `unexpected "content-type": '${__contentType_21?.value}', expected '"application/merge-patch+json"'`,
     );
   }
@@ -148,16 +152,16 @@ export async function widgets_update(
       } catch {
         __ctx_16.errorHandlers.onInvalidRequest(
           __ctx_16,
-          "/widgets/{id}",
+          "/meeting-types/{id}",
           "invalid JSON in request body",
         );
         reject();
       }
     });
     __ctx_16.request.on("error", reject);
-  })) as WidgetMergePatchUpdate;
+  })) as MeetingTypeCreateMergePatchUpdate;
 
-  let __result_17: Widget | Error;
+  let __result_17: MeetingType | NotFoundResponse | Error;
 
   try {
     __result_17 = await __operations_18.update(__ctx_16, id, __body_20);
@@ -170,18 +174,22 @@ export async function widgets_update(
   if ("id" in __result_17) {
     __ctx_16.response.setHeader("content-type", "application/json");
     __ctx_16.response.end(globalThis.JSON.stringify(__result_17));
+  } else if ("statusCode" in __result_17 && __result_17.statusCode === 404) {
+    __ctx_16.response.statusCode = 404;
+    __ctx_16.response.setHeader("content-type", "application/json");
+    __ctx_16.response.end(globalThis.JSON.stringify(__result_17.body));
   } else if ("code" in __result_17) {
     __ctx_16.response.setHeader("content-type", "application/json");
     __ctx_16.response.end(globalThis.JSON.stringify(__result_17));
   }
 }
 
-export async function widgets_delete(
+export async function meeting_types_delete(
   __ctx_22: HttpContext,
-  __operations_24: Widgets,
+  __operations_24: MeetingTypes,
   id: string,
 ): Promise<void> {
-  let __result_23: void | Error;
+  let __result_23: void | NotFoundResponse;
 
   try {
     __result_23 = await __operations_24.delete(__ctx_22, id);
@@ -195,33 +203,124 @@ export async function widgets_delete(
     __ctx_22.response.statusCode = 204;
     __ctx_22.response.end();
   } else {
-    if ("code" in __result_23) {
+    if ("statusCode" in __result_23 && __result_23.statusCode === 404) {
+      __ctx_22.response.statusCode = 404;
       __ctx_22.response.setHeader("content-type", "application/json");
-      __ctx_22.response.end(globalThis.JSON.stringify(__result_23));
+      __ctx_22.response.end(globalThis.JSON.stringify(__result_23.body));
     }
   }
 }
 
-export async function widgets_analyze(
+export async function meeting_types_slots(
   __ctx_26: HttpContext,
-  __operations_28: Widgets,
+  __operations_28: MeetingTypes,
   id: string,
 ): Promise<void> {
-  let __result_27: AnalyzeResult | Error;
+  const __queryParams_29 = new URLSearchParams(
+    __ctx_26.request.url!.split("?", 2)[1] ?? "",
+  );
+
+  const fromDate = __queryParams_29.get("from") ?? undefined;
+  let __result_27: Slot[] | NotFoundResponse;
 
   try {
-    __result_27 = await __operations_28.analyze(__ctx_26, id);
+    __result_27 = await __operations_28.slots(__ctx_26, id, {
+      fromDate: fromDate === undefined ? undefined : fromDate,
+    });
   } catch (e) {
     if (__isHttpResponder_0(e)) {
       return e[__httpResponderSymbol_1](__ctx_26);
     } else throw e;
   }
 
-  if ("id" in __result_27) {
+  if (globalThis.Array.isArray(__result_27)) {
     __ctx_26.response.setHeader("content-type", "application/json");
     __ctx_26.response.end(globalThis.JSON.stringify(__result_27));
-  } else if ("code" in __result_27) {
+  } else if ("statusCode" in __result_27 && __result_27.statusCode === 404) {
+    __ctx_26.response.statusCode = 404;
     __ctx_26.response.setHeader("content-type", "application/json");
-    __ctx_26.response.end(globalThis.JSON.stringify(__result_27));
+    __ctx_26.response.end(globalThis.JSON.stringify(__result_27.body));
+  }
+}
+
+export async function meetings_list(
+  __ctx_30: HttpContext,
+  __operations_32: Meetings,
+): Promise<void> {
+  let __result_31: Meeting[];
+
+  try {
+    __result_31 = await __operations_32.list(__ctx_30);
+  } catch (e) {
+    if (__isHttpResponder_0(e)) {
+      return e[__httpResponderSymbol_1](__ctx_30);
+    } else throw e;
+  }
+
+  __ctx_30.response.setHeader("content-type", "application/json");
+  __ctx_30.response.end(globalThis.JSON.stringify(__result_31));
+}
+
+export async function meetings_create(
+  __ctx_34: HttpContext,
+  __operations_36: Meetings,
+): Promise<void> {
+  const __contentType_39 = parseHeaderValueParameters(
+    __ctx_34.request.headers["content-type"] as string | undefined,
+  );
+  if (__contentType_39?.value !== "application/json") {
+    return __ctx_34.errorHandlers.onInvalidRequest(
+      __ctx_34,
+      "/meetings",
+      `unexpected "content-type": '${__contentType_39?.value}', expected '"application/json"'`,
+    );
+  }
+
+  const __body_38 = (await new Promise(function parseBody(resolve, reject) {
+    const chunks: Array<Buffer> = [];
+    __ctx_34.request.on("data", function appendChunk(chunk) {
+      chunks.push(chunk);
+    });
+    __ctx_34.request.on("end", function finalize() {
+      try {
+        const body = Buffer.concat(chunks).toString();
+        resolve(JSON.parse(body));
+      } catch {
+        __ctx_34.errorHandlers.onInvalidRequest(
+          __ctx_34,
+          "/meetings",
+          "invalid JSON in request body",
+        );
+        reject();
+      }
+    });
+    __ctx_34.request.on("error", reject);
+  })) as MeetingCreate;
+
+  let __result_35: MeetingCreated | NotFoundResponse | ConflictResponse | Error;
+
+  try {
+    __result_35 = await __operations_36.create(__ctx_34, __body_38);
+  } catch (e) {
+    if (__isHttpResponder_0(e)) {
+      return e[__httpResponderSymbol_1](__ctx_34);
+    } else throw e;
+  }
+
+  if ("statusCode" in __result_35 && __result_35.statusCode === 201) {
+    __ctx_34.response.statusCode = 201;
+    __ctx_34.response.setHeader("content-type", "application/json");
+    __ctx_34.response.end(globalThis.JSON.stringify(__result_35.body));
+  } else if ("statusCode" in __result_35 && __result_35.statusCode === 404) {
+    __ctx_34.response.statusCode = 404;
+    __ctx_34.response.setHeader("content-type", "application/json");
+    __ctx_34.response.end(globalThis.JSON.stringify(__result_35.body));
+  } else if ("statusCode" in __result_35 && __result_35.statusCode === 409) {
+    __ctx_34.response.statusCode = 409;
+    __ctx_34.response.setHeader("content-type", "application/json");
+    __ctx_34.response.end(globalThis.JSON.stringify(__result_35.body));
+  } else if ("code" in __result_35) {
+    __ctx_34.response.setHeader("content-type", "application/json");
+    __ctx_34.response.end(globalThis.JSON.stringify(__result_35));
   }
 }
