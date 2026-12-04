@@ -12,9 +12,13 @@ import morgan from "morgan";
 
 import { addSwaggerUi } from "./swagger-ui.js";
 
+import { createStore } from "./controllers/store.js";
+
+const store = createStore();
+
 const router = createBookingServiceRouter(
-  new MeetingTypesImpl(),
-  new MeetingsImpl(),
+  new MeetingTypesImpl(store),
+  new MeetingsImpl(store),
 );
 
 const PORT = process.env.PORT || 3000;
@@ -26,11 +30,6 @@ app.use(morgan("dev"));
 const SWAGGER_UI_PATH = process.env.SWAGGER_UI_PATH || "/.api-docs";
 
 addSwaggerUi(SWAGGER_UI_PATH, app);
-
-const FRONTEND_DIR = process.env.FRONTEND_DIR;
-if (FRONTEND_DIR) {
-  app.use(express.static(FRONTEND_DIR));
-}
 
 app.use(router.expressMiddleware);
 

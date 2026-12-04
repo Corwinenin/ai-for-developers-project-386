@@ -47,6 +47,12 @@ description = "Start the backend in the background and check that it answers"
 depends = ["backend:build"]
 run = "scripts/backend-smoke.sh"
 
+[tasks."backend:test"]
+description = "Run the backend booking rules tests"
+depends = ["backend:build"]
+dir = "backend"
+run = "npx vitest run --config vitest.config.ts"
+
 [tasks."frontend:lint"]
 description = "Lint the frontend"
 depends = ["install"]
@@ -83,6 +89,7 @@ depends = [
   "backend:lint",
   "backend:generated",
   "backend:smoke",
+  "backend:test",
   "frontend:lint",
   "frontend:test",
   "frontend:build",

@@ -164,6 +164,15 @@ export const openApiDocument = {
               },
             },
           },
+          "409": {
+            description:
+              "The request conflicts with the current state of the server.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
         },
         tags: ["Meeting types"],
       },

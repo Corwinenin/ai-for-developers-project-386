@@ -43,6 +43,12 @@ export interface MeetingTypeInputMergePatchUpdate {
   durationMinutes?: number;
 }
 
+export interface OverlapResponse {
+  statusCode: 409;
+
+  body: Error;
+}
+
 /**
  * Слот: возможный старт встречи внутри окна записи. Время в Europe/Moscow.
  */
@@ -86,12 +92,6 @@ export interface MeetingCreated {
   body: Meeting;
 }
 
-export interface OverlapResponse {
-  statusCode: 409;
-
-  body: Error;
-}
-
 export interface MeetingTypes<Context = unknown> {
   /**
    * Список типов встреч.
@@ -123,7 +123,10 @@ export interface MeetingTypes<Context = unknown> {
   /**
    * Удалить тип встречи.
    */
-  delete(ctx: Context, id: string): Promise<void | NotFoundResponse>;
+  delete(
+    ctx: Context,
+    id: string,
+  ): Promise<void | NotFoundResponse | OverlapResponse>;
 
   /**
    * Слоты окна записи: 14 календарных дней, начиная с fromDate

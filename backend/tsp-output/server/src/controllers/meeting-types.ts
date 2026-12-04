@@ -9,21 +9,28 @@ import {
   NotFoundResponse,
   MeetingTypeInputMergePatchUpdate,
   Slot,
+  OverlapResponse,
 } from "../generated/models/all/booking-service.js";
 
 import { HttpContext } from "../generated/helpers/router.js";
 
 import { SlotsOptions } from "../generated/models/synthetic.js";
 
+import {
+  createMeetingType,
+  error,
+  isAlignedStart,
+  overlaps,
+  slotsWindow,
+  typeHasUpcomingMeetings,
+  type Store,
+} from "./store.js";
+
 export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
+  constructor(private readonly store: Store) {}
+
   async list(ctx: HttpContext): Promise<MeetingType[]> {
-    return [
-      {
-        id: "mock-string",
-        name: "mock-string",
-        durationMinutes: 42,
-      },
-    ];
+    return this.store.meetingTypes;
   }
 
   async create(
@@ -32,11 +39,7 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
   ): Promise<MeetingTypeCreated | Error> {
     return {
       statusCode: 201,
-      body: {
-        id: "mock-string",
-        name: "mock-string",
-        durationMinutes: 42,
-      },
+      body: createMeetingType(this.store, body),
     };
   }
 
@@ -44,11 +47,8 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
     ctx: HttpContext,
     id: string,
   ): Promise<MeetingType | NotFoundResponse> {
-    return {
-      id: "mock-string",
-      name: "mock-string",
-      durationMinutes: 42,
-    };
+    const found = this.store.meetingTypes.find((t) => t.id === id);
+    return found ?? { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
   }
 
   async update(
@@ -56,14 +56,35 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
     id: string,
     body: MeetingTypeInputMergePatchUpdate,
   ): Promise<MeetingType | NotFoundResponse | Error> {
-    return {
-      id: "mock-string",
-      name: "mock-string",
-      durationMinutes: 42,
-    };
+    const found = this.store.meetingTypes.find((t) => t.id === id);
+    if (!found) {
+      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+    }
+    if (body.name !== undefined && body.name.length === 0) {
+      return error("empty-name", "Название типа встречи не может быть пустым");
+    }
+    if (body.durationMinutes !== undefined && body.durationMinutes <= 0) {
+      return error("invalid-duration", "Длительность должна быть больше нуля");
+    }
+    Object.assign(found, body);
+    return found;
   }
 
-  async delete(ctx: HttpContext, id: string): Promise<void | NotFoundResponse> {
+  async delete(
+    ctx: HttpContext,
+    id: string,
+  ): Promise<void | NotFoundResponse | OverlapResponse> {
+    const found = this.store.meetingTypes.find((t) => t.id === id);
+    if (!found) {
+      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+    }
+    if (typeHasUpcomingMeetings(this.store, id)) {
+      return {
+        statusCode: 409,
+        body: error("has-meetings", "У типа есть предстоящие встречи"),
+      };
+    }
+    this.store.meetingTypes = this.store.meetingTypes.filter((t) => t.id !== id);
     return;
   }
 
@@ -72,12 +93,10 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
     id: string,
     options?: SlotsOptions,
   ): Promise<Slot[] | NotFoundResponse> {
-    return [
-      {
-        id: "mock-string",
-        startsAt: "mock-string",
-        status: "free",
-      },
-    ];
+    const found = this.store.meetingTypes.find((t) => t.id === id);
+    if (!found) {
+      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+    }
+    return slotsWindow(this.store, found.durationMinutes);
   }
 }

@@ -15,12 +15,12 @@ import {
   Error,
   NotFoundResponse,
   MeetingTypeInputMergePatchUpdate,
+  OverlapResponse,
   Slot,
   Meetings,
   Meeting,
   MeetingCreate,
   MeetingCreated,
-  OverlapResponse,
 } from "../../models/all/booking-service.js";
 
 import { parseHeaderValueParameters } from "../../helpers/header.js";
@@ -189,7 +189,7 @@ export async function meeting_types_delete(
   __operations_24: MeetingTypes,
   id: string,
 ): Promise<void> {
-  let __result_23: void | NotFoundResponse;
+  let __result_23: void | NotFoundResponse | OverlapResponse;
 
   try {
     __result_23 = await __operations_24.delete(__ctx_22, id);
@@ -205,6 +205,10 @@ export async function meeting_types_delete(
   } else {
     if ("statusCode" in __result_23 && __result_23.statusCode === 404) {
       __ctx_22.response.statusCode = 404;
+      __ctx_22.response.setHeader("content-type", "application/json");
+      __ctx_22.response.end(globalThis.JSON.stringify(__result_23.body));
+    } else if ("statusCode" in __result_23 && __result_23.statusCode === 409) {
+      __ctx_22.response.statusCode = 409;
       __ctx_22.response.setHeader("content-type", "application/json");
       __ctx_22.response.end(globalThis.JSON.stringify(__result_23.body));
     }

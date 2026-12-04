@@ -4,7 +4,7 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 
 ## Layout
 
-- `backend/`: TypeSpec contract `main.tsp` (MVP booking API from issue #5). The Express server is generated into `backend/tsp-output/server/`. Controllers in `src/controllers/` are scaffold stubs that return mock data until the logic is implemented. `hsjs-scaffold --force` overwrites them. Not tested yet.
+- `backend/`: TypeSpec contract `main.tsp` (MVP booking API from issue #5). The Express server is generated into `backend/tsp-output/server/`. Booking logic lives in `src/controllers/store.ts` (in-memory, reset on restart); controllers implement the API over that store. `hsjs-scaffold --force` overwrites the controllers: re-apply `store.ts` wiring afterwards.
 - `frontend/`: React, Vite, TypeScript, shadcn/ui. Not connected to the backend API yet.
 - `scripts/`: helpers for mise tasks.
 - `.github/workflows/`: `ci.yml` is ours, `hexlet-check.yml` belongs to Hexlet.

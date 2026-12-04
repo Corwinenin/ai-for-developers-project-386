@@ -12,32 +12,37 @@ import {
 
 import { HttpContext } from "../generated/helpers/router.js";
 
+import { createMeeting, error, isAlignedStart, overlaps, type Store } from "./store.js";
+
 export class MeetingsImpl implements Meetings<HttpContext> {
+  constructor(private readonly store: Store) {}
+
   async list(ctx: HttpContext): Promise<Meeting[]> {
-    return [
-      {
-        id: "mock-string",
-        endsAt: "mock-string",
-        meetingTypeId: "mock-string",
-        startsAt: "mock-string",
-        guestName: "mock-string",
-      },
-    ];
+    const now = Date.now();
+    return this.store.meetings
+      .filter((m) => Date.parse(m.startsAt) >= now)
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   }
 
   async create(
     ctx: HttpContext,
     body: MeetingCreate,
   ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | Error> {
-    return {
-      statusCode: 201,
-      body: {
-        id: "mock-string",
-        endsAt: "mock-string",
-        meetingTypeId: "mock-string",
-        startsAt: "mock-string",
-        guestName: "mock-string",
-      },
-    };
+    const type = this.store.meetingTypes.find((t) => t.id === body.meetingTypeId);
+    if (!type) {
+      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+    }
+    if (!isAlignedStart(body.startsAt)) {
+      return error(
+        "invalid-starts-at",
+        "Старт должен быть в часах работы, на шаге 15 минут и в окне записи",
+      );
+    }
+    const startsAt = Date.parse(body.startsAt);
+    const endsAt = startsAt + type.durationMinutes * 60 * 1000;
+    if (overlaps(this.store, startsAt, endsAt)) {
+      return { statusCode: 409, body: error("overlap", "Слот уже занят") };
+    }
+    return { statusCode: 201, body: createMeeting(this.store, body, type.durationMinutes) };
   }
 }

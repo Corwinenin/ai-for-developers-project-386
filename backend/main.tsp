@@ -93,7 +93,7 @@ interface MeetingTypes {
   ): MeetingType | NotFoundResponse | Error;
 
   /** Удалить тип встречи. */
-  @delete delete(@path id: string): void | NotFoundResponse;
+  @delete delete(@path id: string): void | NotFoundResponse | OverlapResponse;
 
   /**
    * Слоты окна записи: 14 календарных дней, начиная с fromDate
