@@ -98,16 +98,22 @@ describe('правила записи', () => {
     expect(list.every((s) => s.status === (Date.parse(s.startsAt) > now ? 'free' : 'busy'))).toBe(true)
   })
 
-  it('принимает параметр from: окно начинается с указанной даты, не раньше сегодня', async () => {
+  it('принимает параметр from: старт видимой части окна, конец не меняется', async () => {
     const today = MOSCOW_DAY.format(new Date())
     const tomorrow = MOSCOW_DAY.format(new Date(Date.now() + 24 * 60 * 60 * 1000))
+    const lastDay = MOSCOW_DAY.format(new Date(Date.now() + 13 * 24 * 60 * 60 * 1000))
+    const dayAfterWindow = MOSCOW_DAY.format(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000))
     const list = await slots(typeId, `?from=${tomorrow}`)
     const days = [...new Set(list.map((s) => MOSCOW_DAY.format(new Date(Date.parse(s.startsAt)))))]
     expect(days[0]).toBe(tomorrow)
-    expect(days).toHaveLength(14)
+    expect(days).toHaveLength(13)
     expect(days).not.toContain(today)
-    const invalid = await fetch(`${baseUrl}/meeting-types/${typeId}/slots?from=05-12-2026`)
-    expect(invalid.status).toBe(400)
+    expect(days[days.length - 1]).toBe(lastDay)
+    expect(days).not.toContain(dayAfterWindow)
+    for (const bad of ['05-12-2026', '2026-02-30', '2026-13-45']) {
+      const res = await fetch(`${baseUrl}/meeting-types/${typeId}/slots?from=${bad}`)
+      expect(res.status).toBe(400)
+    }
   })
 
   it('записывает гостя на свободный слот, слот становится занятым', async () => {

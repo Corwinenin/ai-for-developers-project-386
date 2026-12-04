@@ -77,17 +77,22 @@ export function slotsWindow(
 ): Slot[] {
   const slots: Slot[] = []
   const today = moscowDay(Date.now())
-  // Окно не начинается раньше сегодняшнего дня.
-  const startDay = fromDate && fromDate > today ? fromDate : today
-  const startDayTs = Date.parse(`${startDay}T00:00:00+03:00`)
+  const todayTs = Date.parse(`${today}T00:00:00+03:00`)
+  // Окно всегда привязано к сегодня: from лишь сдвигает видимый старт внутри него.
+  let startDayIndex = 0
+  if (fromDate) {
+    const fromTs = Date.parse(`${fromDate}T00:00:00+03:00`)
+    startDayIndex = Math.round((fromTs - todayTs) / (24 * 60 * 60 * 1000))
+    startDayIndex = Math.max(0, Math.min(startDayIndex, WINDOW_DAYS - 1))
+  }
   const now = Date.now()
-  for (let day = 0; day < WINDOW_DAYS; day += 1) {
+  for (let day = startDayIndex; day < WINDOW_DAYS; day += 1) {
     for (
       let minutes = WORKING_DAY_START_MINUTES;
       minutes + durationMinutes <= WORKING_DAY_END_MINUTES;
       minutes += SLOT_STEP_MINUTES
     ) {
-      const startsAt = startDayTs + day * 24 * 60 * 60 * 1000 + minutes * 60 * 1000
+      const startsAt = todayTs + day * 24 * 60 * 60 * 1000 + minutes * 60 * 1000
       const endsAt = startsAt + durationMinutes * 60 * 1000
       slots.push({
         id: slotId(startsAt),
@@ -121,6 +126,14 @@ export function isAlignedStart(startsAt: string): boolean {
   const todayTs = Date.parse(`${moscowDay(Date.now())}T00:00:00+03:00`)
   const dayIndex = (dayTs - todayTs) / (24 * 60 * 60 * 1000)
   return dayIndex >= 0 && dayIndex < WINDOW_DAYS
+}
+
+export function isValidMoscowDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    return false
+  }
+  const ts = Date.parse(`${day}T00:00:00+03:00`)
+  return !Number.isNaN(ts) && moscowDay(ts) === day
 }
 
 export function overlaps(

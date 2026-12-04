@@ -20,6 +20,7 @@ import { SlotsOptions } from "../generated/models/synthetic.js";
 import {
   createMeetingType,
   error,
+  isValidMoscowDay,
   slotsWindow,
   typeHasUpcomingMeetings,
   type Store,
@@ -44,13 +45,13 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
     ctx: HttpContext,
     body: MeetingTypeInput,
   ): Promise<MeetingTypeCreated | BadRequestResponse> {
-    if (body.name.length === 0) {
+    if (typeof body.name !== 'string' || body.name.length === 0) {
       return {
         statusCode: 400,
         body: error("empty-name", "Название типа встречи не может быть пустым"),
       }
     }
-    if (body.durationMinutes <= 0) {
+    if (typeof body.durationMinutes !== 'number' || body.durationMinutes <= 0) {
       return {
         statusCode: 400,
         body: error("invalid-duration", "Длительность должна быть больше нуля"),
@@ -121,7 +122,7 @@ export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
     if (!found) {
       return this.notFound()
     }
-    if (options?.fromDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(options.fromDate)) {
+    if (options?.fromDate !== undefined && !isValidMoscowDay(options.fromDate)) {
       return {
         statusCode: 400,
         body: error("invalid-from", "Параметр from должен быть датой YYYY-MM-DD"),
