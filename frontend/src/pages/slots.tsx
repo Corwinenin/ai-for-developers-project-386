@@ -20,7 +20,7 @@ const WINDOW_DAYS = 14
 export function SlotsPage() {
   const { typeId } = useParams()
   const [slots, setSlots] = useState<Slot[]>([])
-  const [selectedDay, setSelectedDay] = useState<Date | undefined>(new Date())
+  const [selectedDay, setSelectedDay] = useState<Date | undefined>(() => new Date())
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [booked, setBooked] = useState<Slot | null>(null)
@@ -44,12 +44,10 @@ export function SlotsPage() {
     return map
   }, [slots])
 
-  const windowEnd = useMemo(
+  const [today] = useState(() => new Date())
+  const [windowEnd] = useState(
     () => new Date(Date.now() + WINDOW_DAYS * 24 * 60 * 60 * 1000),
-    [],
   )
-
-  const today = useMemo(() => new Date(), [])
 
   const daySlots = selectedDay
     ? byDay.get(MOSCOW_DAY.format(selectedDay)) ?? []

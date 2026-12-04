@@ -50,6 +50,7 @@ export function AdminPage() {
   }
 
   useEffect(() => {
+    // oxlint-disable-next-line -- reload ожидает await до setState
     void reload()
   }, [])
 
