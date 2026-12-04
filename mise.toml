@@ -110,6 +110,7 @@ depends = [
 description = "Build the app image via Docker Compose. Requires the Docker daemon; deliberately not part of check"
 run = "docker compose build"
 
+
 [tasks."pre-commit"]
 description = "Fast checks that the git pre-commit hook runs before every commit"
 depends = ["backend:lint", "frontend:lint", "workflows", "secrets:staged"]
