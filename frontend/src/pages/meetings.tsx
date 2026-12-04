@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { meetingsList, type Meeting } from '@/api/client'
+import {
+  meetingTypesList,
+  meetingsList,
+  type Meeting,
+  type MeetingType,
+} from '@/api/client'
 import { formatMoscow } from '@/lib/date'
 import {
   Table,
@@ -12,10 +17,15 @@ import {
 
 export function MeetingsPage() {
   const [meetings, setMeetings] = useState<Meeting[]>([])
+  const [types, setTypes] = useState<MeetingType[]>([])
 
   useEffect(() => {
     void meetingsList().then((res) => setMeetings(res.data))
+    void meetingTypesList().then((res) => setTypes(res.data))
   }, [])
+
+  const typeName = (id: string) =>
+    types.find((type) => type.id === id)?.name ?? '—'
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
@@ -36,7 +46,7 @@ export function MeetingsPage() {
               <TableRow key={meeting.id}>
                 <TableCell>{formatMoscow(meeting.startsAt)}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  {meeting.meetingTypeId}
+                  {typeName(meeting.meetingTypeId)}
                 </TableCell>
                 <TableCell>{meeting.guestName}</TableCell>
               </TableRow>
