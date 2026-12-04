@@ -4,7 +4,7 @@ set -eu
 port="${SMOKE_PORT:-3917}"
 cd "$(dirname "$0")/../backend/tsp-output/server"
 
-PORT="$port" node dist/src/index.js &
+PORT="$port" node dist/src/main.js &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 

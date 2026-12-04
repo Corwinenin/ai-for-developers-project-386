@@ -5,7 +5,7 @@
   "description": "Generated TypeSpec server project.",
   "private": true,
   "scripts": {
-    "start": "node dist/src/index.js",
+    "start": "node dist/src/main.js",
     "build": "npm run build:typespec && tsc",
     "build:typespec": "tsp compile --output-dir=\"..\" ../.."
   },

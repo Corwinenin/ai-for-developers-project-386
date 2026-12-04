@@ -21,4 +21,4 @@ COPY --from=backend /app/backend/tsp-output/server /app/server
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 WORKDIR /app/server
 EXPOSE 3000
-CMD ["node", "dist/src/index.js"]
+CMD ["node", "dist/src/main.js"]
