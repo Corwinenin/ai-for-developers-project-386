@@ -96,7 +96,8 @@ describe('правила записи', () => {
     expect(Date.parse(second.startsAt) - Date.parse(first.startsAt)).toBe(15 * 60 * 1000)
     const last = list[list.length - 1]
     expect(MOSCOW.format(new Date(Date.parse(last.startsAt)))).toContain('17:45')
-    expect(list.every((s) => s.status === 'free')).toBe(true)
+    const now = Date.now()
+    expect(list.every((s) => s.status === (Date.parse(s.startsAt) > now ? 'free' : 'busy'))).toBe(true)
   })
 
   it('записывает гостя на свободный слот, слот становится занятым', async () => {

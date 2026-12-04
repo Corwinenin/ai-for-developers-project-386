@@ -30,7 +30,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
+    "orval": "^8.51.0",
     "oxlint": "^1.94.0",
+    "react-router-dom": "^7.18.7",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

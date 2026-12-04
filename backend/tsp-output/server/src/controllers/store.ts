@@ -80,11 +80,13 @@ export function slotsWindow(store: Store, durationMinutes: number): Slot[] {
       slots.push({
         id: slotId(startsAt),
         startsAt: isoMoscow(startsAt),
-        status: store.meetings.some(
-          (m) => Date.parse(m.startsAt) < endsAt && Date.parse(m.endsAt) > startsAt,
-        )
-          ? 'busy'
-          : 'free',
+        status:
+          startsAt <= Date.now() ||
+          store.meetings.some(
+            (m) => Date.parse(m.startsAt) < endsAt && Date.parse(m.endsAt) > startsAt,
+          )
+            ? 'busy'
+            : 'free',
       })
     }
   }
