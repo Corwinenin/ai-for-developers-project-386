@@ -23,6 +23,12 @@ export interface MeetingTypeCreated {
   body: MeetingType;
 }
 
+export interface BadRequestResponse {
+  statusCode: 400;
+
+  body: Error;
+}
+
 export interface Error {
   code: string;
 
@@ -41,6 +47,12 @@ export interface MeetingTypeInputMergePatchUpdate {
   description?: string | null;
 
   durationMinutes?: number;
+}
+
+export interface OverlapResponse {
+  statusCode: 409;
+
+  body: Error;
 }
 
 /**
@@ -86,12 +98,6 @@ export interface MeetingCreated {
   body: Meeting;
 }
 
-export interface OverlapResponse {
-  statusCode: 409;
-
-  body: Error;
-}
-
 export interface MeetingTypes<Context = unknown> {
   /**
    * Список типов встреч.
@@ -104,7 +110,7 @@ export interface MeetingTypes<Context = unknown> {
   create(
     ctx: Context,
     body: MeetingTypeInput,
-  ): Promise<MeetingTypeCreated | Error>;
+  ): Promise<MeetingTypeCreated | BadRequestResponse>;
 
   /**
    * Прочитать тип встречи.
@@ -118,23 +124,27 @@ export interface MeetingTypes<Context = unknown> {
     ctx: Context,
     id: string,
     body: MeetingTypeInputMergePatchUpdate,
-  ): Promise<MeetingType | NotFoundResponse | Error>;
+  ): Promise<MeetingType | NotFoundResponse | BadRequestResponse>;
 
   /**
    * Удалить тип встречи.
    */
-  delete(ctx: Context, id: string): Promise<void | NotFoundResponse>;
+  delete(
+    ctx: Context,
+    id: string,
+  ): Promise<void | NotFoundResponse | OverlapResponse>;
 
   /**
-   * Слоты окна записи: 14 календарных дней, начиная с fromDate
-   * (по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,
-   * шаг стартов 15 минут.
+   * Слоты окна записи: 14 календарных дней от сегодняшнего дня (Europe/Moscow).
+   * Параметр from (YYYY-MM-DD) сдвигает видимый старт окна, конец не меняется.
+   * Часы работы владельца 09:00–18:00, шаг стартов 15 минут, встреча
+   * заканчивается не позже 18:00.
    */
   slots(
     ctx: Context,
     id: string,
     options?: SlotsOptions,
-  ): Promise<Slot[] | NotFoundResponse>;
+  ): Promise<Slot[] | NotFoundResponse | BadRequestResponse>;
 }
 
 export interface Meetings<Context = unknown> {
@@ -149,5 +159,7 @@ export interface Meetings<Context = unknown> {
   create(
     ctx: Context,
     body: MeetingCreate,
-  ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | Error>;
+  ): Promise<
+    MeetingCreated | NotFoundResponse | OverlapResponse | BadRequestResponse
+  >;
 }

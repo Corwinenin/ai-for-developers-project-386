@@ -22,10 +22,13 @@ run = [
 ]
 
 [tasks."backend:lint"]
-description = "Lint the TypeSpec contract and the server code"
+description = "Lint the TypeSpec contract and the server code; fail on scaffold stubs in controllers"
 depends = ["install"]
 dir = "backend"
-run = "npm run lint"
+run = [
+  "npm run lint",
+  "! grep -rq mock-string tsp-output/server/src/controllers || { echo 'Scaffold stubs overwrote the controllers: re-apply them (see AGENTS.md)' >&2; exit 1; }",
+]
 
 [tasks."backend:generated"]
 description = "Fail if the committed generated code differs from a fresh compile of the contract"
@@ -46,6 +49,18 @@ run = "npm run build"
 description = "Start the backend in the background and check that it answers"
 depends = ["backend:build"]
 run = "scripts/backend-smoke.sh"
+
+[tasks."backend:test"]
+description = "Run the backend booking rules tests"
+depends = ["backend:build"]
+dir = "backend"
+run = "npx vitest run --config vitest.config.ts"
+
+[tasks."frontend:client"]
+description = "Regenerate the API client from the OpenAPI spec (Orval); run after every contract change"
+depends = ["install"]
+dir = "frontend"
+run = "npx orval --config orval.config.ts"
 
 [tasks."frontend:lint"]
 description = "Lint the frontend"
@@ -83,12 +98,17 @@ depends = [
   "backend:lint",
   "backend:generated",
   "backend:smoke",
+  "backend:test",
   "frontend:lint",
   "frontend:test",
   "frontend:build",
   "workflows",
   "secrets",
 ]
+
+[tasks."docker:build"]
+description = "Build the app image via Docker Compose. Requires the Docker daemon; deliberately not part of check"
+run = "docker compose build"
 
 [tasks."pre-commit"]
 description = "Fast checks that the git pre-commit hook runs before every commit"

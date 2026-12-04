@@ -12,15 +12,15 @@ import {
   MeetingType,
   MeetingTypeInput,
   MeetingTypeCreated,
-  Error,
+  BadRequestResponse,
   NotFoundResponse,
   MeetingTypeInputMergePatchUpdate,
+  OverlapResponse,
   Slot,
   Meetings,
   Meeting,
   MeetingCreate,
   MeetingCreated,
-  OverlapResponse,
 } from "../../models/all/booking-service.js";
 
 import { parseHeaderValueParameters } from "../../helpers/header.js";
@@ -79,7 +79,7 @@ export async function meeting_types_create(
     __ctx_6.request.on("error", reject);
   })) as MeetingTypeInput;
 
-  let __result_7: MeetingTypeCreated | Error;
+  let __result_7: MeetingTypeCreated | BadRequestResponse;
 
   try {
     __result_7 = await __operations_8.create(__ctx_6, __body_10);
@@ -93,9 +93,10 @@ export async function meeting_types_create(
     __ctx_6.response.statusCode = 201;
     __ctx_6.response.setHeader("content-type", "application/json");
     __ctx_6.response.end(globalThis.JSON.stringify(__result_7.body));
-  } else if ("code" in __result_7) {
+  } else if ("statusCode" in __result_7 && __result_7.statusCode === 400) {
+    __ctx_6.response.statusCode = 400;
     __ctx_6.response.setHeader("content-type", "application/json");
-    __ctx_6.response.end(globalThis.JSON.stringify(__result_7));
+    __ctx_6.response.end(globalThis.JSON.stringify(__result_7.body));
   }
 }
 
@@ -161,7 +162,7 @@ export async function meeting_types_update(
     __ctx_16.request.on("error", reject);
   })) as MeetingTypeInputMergePatchUpdate;
 
-  let __result_17: MeetingType | NotFoundResponse | Error;
+  let __result_17: MeetingType | NotFoundResponse | BadRequestResponse;
 
   try {
     __result_17 = await __operations_18.update(__ctx_16, id, __body_20);
@@ -178,9 +179,10 @@ export async function meeting_types_update(
     __ctx_16.response.statusCode = 404;
     __ctx_16.response.setHeader("content-type", "application/json");
     __ctx_16.response.end(globalThis.JSON.stringify(__result_17.body));
-  } else if ("code" in __result_17) {
+  } else if ("statusCode" in __result_17 && __result_17.statusCode === 400) {
+    __ctx_16.response.statusCode = 400;
     __ctx_16.response.setHeader("content-type", "application/json");
-    __ctx_16.response.end(globalThis.JSON.stringify(__result_17));
+    __ctx_16.response.end(globalThis.JSON.stringify(__result_17.body));
   }
 }
 
@@ -189,7 +191,7 @@ export async function meeting_types_delete(
   __operations_24: MeetingTypes,
   id: string,
 ): Promise<void> {
-  let __result_23: void | NotFoundResponse;
+  let __result_23: void | NotFoundResponse | OverlapResponse;
 
   try {
     __result_23 = await __operations_24.delete(__ctx_22, id);
@@ -207,6 +209,10 @@ export async function meeting_types_delete(
       __ctx_22.response.statusCode = 404;
       __ctx_22.response.setHeader("content-type", "application/json");
       __ctx_22.response.end(globalThis.JSON.stringify(__result_23.body));
+    } else if ("statusCode" in __result_23 && __result_23.statusCode === 409) {
+      __ctx_22.response.statusCode = 409;
+      __ctx_22.response.setHeader("content-type", "application/json");
+      __ctx_22.response.end(globalThis.JSON.stringify(__result_23.body));
     }
   }
 }
@@ -221,7 +227,7 @@ export async function meeting_types_slots(
   );
 
   const fromDate = __queryParams_29.get("from") ?? undefined;
-  let __result_27: Slot[] | NotFoundResponse;
+  let __result_27: Slot[] | NotFoundResponse | BadRequestResponse;
 
   try {
     __result_27 = await __operations_28.slots(__ctx_26, id, {
@@ -238,6 +244,10 @@ export async function meeting_types_slots(
     __ctx_26.response.end(globalThis.JSON.stringify(__result_27));
   } else if ("statusCode" in __result_27 && __result_27.statusCode === 404) {
     __ctx_26.response.statusCode = 404;
+    __ctx_26.response.setHeader("content-type", "application/json");
+    __ctx_26.response.end(globalThis.JSON.stringify(__result_27.body));
+  } else if ("statusCode" in __result_27 && __result_27.statusCode === 400) {
+    __ctx_26.response.statusCode = 400;
     __ctx_26.response.setHeader("content-type", "application/json");
     __ctx_26.response.end(globalThis.JSON.stringify(__result_27.body));
   }
@@ -297,7 +307,8 @@ export async function meetings_create(
     __ctx_34.request.on("error", reject);
   })) as MeetingCreate;
 
-  let __result_35: MeetingCreated | NotFoundResponse | OverlapResponse | Error;
+  let __result_35:
+    MeetingCreated | NotFoundResponse | OverlapResponse | BadRequestResponse;
 
   try {
     __result_35 = await __operations_36.create(__ctx_34, __body_38);
@@ -319,8 +330,9 @@ export async function meetings_create(
     __ctx_34.response.statusCode = 409;
     __ctx_34.response.setHeader("content-type", "application/json");
     __ctx_34.response.end(globalThis.JSON.stringify(__result_35.body));
-  } else if ("code" in __result_35) {
+  } else if ("statusCode" in __result_35 && __result_35.statusCode === 400) {
+    __ctx_34.response.statusCode = 400;
     __ctx_34.response.setHeader("content-type", "application/json");
-    __ctx_34.response.end(globalThis.JSON.stringify(__result_35));
+    __ctx_34.response.end(globalThis.JSON.stringify(__result_35.body));
   }
 }

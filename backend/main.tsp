@@ -74,6 +74,11 @@ model OverlapResponse {
   @body body: Error;
 }
 
+model BadRequestResponse {
+  @statusCode statusCode: 400;
+  @body body: Error;
+}
+
 @route("/meeting-types")
 @tag("Meeting types")
 interface MeetingTypes {
@@ -81,7 +86,7 @@ interface MeetingTypes {
   @get list(): MeetingType[];
 
   /** Создать тип встречи. */
-  @post create(@body body: MeetingTypeInput): MeetingTypeCreated | Error;
+  @post create(@body body: MeetingTypeInput): MeetingTypeCreated | BadRequestResponse;
 
   /** Прочитать тип встречи. */
   @get read(@path id: string): MeetingType | NotFoundResponse;
@@ -90,22 +95,23 @@ interface MeetingTypes {
   @patch update(
     @path id: string,
     @body body: MergePatchUpdate<MeetingTypeInput>,
-  ): MeetingType | NotFoundResponse | Error;
+  ): MeetingType | NotFoundResponse | BadRequestResponse;
 
   /** Удалить тип встречи. */
-  @delete delete(@path id: string): void | NotFoundResponse;
+  @delete delete(@path id: string): void | NotFoundResponse | OverlapResponse;
 
   /**
-   * Слоты окна записи: 14 календарных дней, начиная с fromDate
-   * (по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,
-   * шаг стартов 15 минут.
+   * Слоты окна записи: 14 календарных дней от сегодняшнего дня (Europe/Moscow).
+   * Параметр from (YYYY-MM-DD) сдвигает видимый старт окна, конец не меняется.
+   * Часы работы владельца 09:00–18:00, шаг стартов 15 минут, встреча
+   * заканчивается не позже 18:00.
    */
   @route("{id}/slots")
   @get
   slots(
     @path id: string,
     @query("from") @format("date") fromDate?: string,
-  ): Slot[] | NotFoundResponse;
+  ): Slot[] | NotFoundResponse | BadRequestResponse;
 }
 
 @route("/meetings")
@@ -117,5 +123,5 @@ interface Meetings {
   /** Записать гостя на свободный слот. */
   @post create(
     @body body: MeetingCreate,
-  ): MeetingCreated | NotFoundResponse | OverlapResponse | Error;
+  ): MeetingCreated | NotFoundResponse | OverlapResponse | BadRequestResponse;
 }

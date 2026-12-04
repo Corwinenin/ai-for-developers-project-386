@@ -33,8 +33,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingType'
-        default:
-          description: An unexpected error response.
+        '400':
+          description: The server could not understand the request due to invalid syntax.
           content:
             application/json:
               schema:
@@ -88,14 +88,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingType'
-        '404':
-          description: The server cannot find the requested resource.
+        '400':
+          description: The server could not understand the request due to invalid syntax.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        default:
-          description: An unexpected error response.
+        '404':
+          description: The server cannot find the requested resource.
           content:
             application/json:
               schema:
@@ -126,15 +126,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       tags:
         - Meeting types
   /meeting-types/{id}/slots:
     get:
       operationId: MeetingTypes_slots
       description: |-
-        Слоты окна записи: 14 календарных дней, начиная с fromDate
-        (по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,
-        шаг стартов 15 минут.
+        Слоты окна записи: 14 календарных дней от сегодняшнего дня (Europe/Moscow).
+        Параметр from (YYYY-MM-DD) сдвигает видимый старт окна, конец не меняется.
+        Часы работы владельца 09:00–18:00, шаг стартов 15 минут, встреча
+        заканчивается не позже 18:00.
       parameters:
         - name: id
           in: path
@@ -157,6 +164,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Slot'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -192,6 +205,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Meeting'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -200,12 +219,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           description: The request conflicts with the current state of the server.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        default:
-          description: An unexpected error response.
           content:
             application/json:
               schema:

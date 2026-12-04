@@ -12,6 +12,12 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  server: {
+    proxy: {
+      '/meeting-types': 'http://localhost:3000',
+      '/meetings': 'http://localhost:3000',
+    },
+  },
   test: {
     environment: 'jsdom',
   },

@@ -9,75 +9,125 @@ import {
   NotFoundResponse,
   MeetingTypeInputMergePatchUpdate,
   Slot,
+  OverlapResponse,
+  BadRequestResponse,
 } from "../generated/models/all/booking-service.js";
 
 import { HttpContext } from "../generated/helpers/router.js";
 
 import { SlotsOptions } from "../generated/models/synthetic.js";
 
+import {
+  createMeetingType,
+  error,
+  isValidMoscowDay,
+  slotsWindow,
+  typeHasUpcomingMeetings,
+  type Store,
+} from "./store.js";
+
 export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
+  constructor(private readonly store: Store) {}
+
+  private findType(id: string) {
+    return this.store.meetingTypes.find((t) => t.id === id)
+  }
+
+  private notFound(): NotFoundResponse {
+    return { statusCode: 404, body: error("not-found", "Тип встречи не найден") }
+  }
+
   async list(ctx: HttpContext): Promise<MeetingType[]> {
-    return [
-      {
-        id: "mock-string",
-        name: "mock-string",
-        durationMinutes: 42,
-      },
-    ];
+    return this.store.meetingTypes
   }
 
   async create(
     ctx: HttpContext,
     body: MeetingTypeInput,
-  ): Promise<MeetingTypeCreated | Error> {
+  ): Promise<MeetingTypeCreated | BadRequestResponse> {
+    if (typeof body.name !== 'string' || body.name.length === 0) {
+      return {
+        statusCode: 400,
+        body: error("empty-name", "Название типа встречи не может быть пустым"),
+      }
+    }
+    if (typeof body.durationMinutes !== 'number' || body.durationMinutes <= 0) {
+      return {
+        statusCode: 400,
+        body: error("invalid-duration", "Длительность должна быть больше нуля"),
+      }
+    }
     return {
       statusCode: 201,
-      body: {
-        id: "mock-string",
-        name: "mock-string",
-        durationMinutes: 42,
-      },
-    };
+      body: createMeetingType(this.store, body),
+    }
   }
 
   async read(
     ctx: HttpContext,
     id: string,
   ): Promise<MeetingType | NotFoundResponse> {
-    return {
-      id: "mock-string",
-      name: "mock-string",
-      durationMinutes: 42,
-    };
+    return this.findType(id) ?? this.notFound()
   }
 
   async update(
     ctx: HttpContext,
     id: string,
     body: MeetingTypeInputMergePatchUpdate,
-  ): Promise<MeetingType | NotFoundResponse | Error> {
-    return {
-      id: "mock-string",
-      name: "mock-string",
-      durationMinutes: 42,
-    };
+  ): Promise<MeetingType | NotFoundResponse | BadRequestResponse> {
+    const found = this.findType(id)
+    if (!found) {
+      return this.notFound()
+    }
+    if (body.name !== undefined && body.name.length === 0) {
+      return {
+        statusCode: 400,
+        body: error("empty-name", "Название типа встречи не может быть пустым"),
+      }
+    }
+    if (body.durationMinutes !== undefined && body.durationMinutes <= 0) {
+      return {
+        statusCode: 400,
+        body: error("invalid-duration", "Длительность должна быть больше нуля"),
+      }
+    }
+    Object.assign(found, body)
+    return found
   }
 
-  async delete(ctx: HttpContext, id: string): Promise<void | NotFoundResponse> {
-    return;
+  async delete(
+    ctx: HttpContext,
+    id: string,
+  ): Promise<void | NotFoundResponse | OverlapResponse> {
+    const found = this.findType(id)
+    if (!found) {
+      return this.notFound()
+    }
+    if (typeHasUpcomingMeetings(this.store, id)) {
+      return {
+        statusCode: 409,
+        body: error("has-meetings", "У типа есть предстоящие встречи"),
+      }
+    }
+    this.store.meetingTypes = this.store.meetingTypes.filter((t) => t.id !== id)
+    return
   }
 
   async slots(
     ctx: HttpContext,
     id: string,
     options?: SlotsOptions,
-  ): Promise<Slot[] | NotFoundResponse> {
-    return [
-      {
-        id: "mock-string",
-        startsAt: "mock-string",
-        status: "free",
-      },
-    ];
+  ): Promise<Slot[] | NotFoundResponse | BadRequestResponse> {
+    const found = this.findType(id)
+    if (!found) {
+      return this.notFound()
+    }
+    if (options?.fromDate !== undefined && !isValidMoscowDay(options.fromDate)) {
+      return {
+        statusCode: 400,
+        body: error("invalid-from", "Параметр from должен быть датой YYYY-MM-DD"),
+      }
+    }
+    return slotsWindow(this.store, found.durationMinutes, options?.fromDate)
   }
 }

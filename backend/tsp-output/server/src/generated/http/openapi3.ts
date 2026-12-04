@@ -39,8 +39,9 @@ export const openApiDocument = {
               },
             },
           },
-          default: {
-            description: "An unexpected error response.",
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
@@ -111,16 +112,17 @@ export const openApiDocument = {
               },
             },
           },
-          "404": {
-            description: "The server cannot find the requested resource.",
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
               },
             },
           },
-          default: {
-            description: "An unexpected error response.",
+          "404": {
+            description: "The server cannot find the requested resource.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
@@ -164,6 +166,15 @@ export const openApiDocument = {
               },
             },
           },
+          "409": {
+            description:
+              "The request conflicts with the current state of the server.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
         },
         tags: ["Meeting types"],
       },
@@ -172,7 +183,7 @@ export const openApiDocument = {
       get: {
         operationId: "MeetingTypes_slots",
         description:
-          "Слоты окна записи: 14 календарных дней, начиная с fromDate\n(по умолчанию сегодня, Europe/Moscow). Часы работы владельца 09:00–18:00,\nшаг стартов 15 минут.",
+          "Слоты окна записи: 14 календарных дней от сегодняшнего дня (Europe/Moscow).\nПараметр from (YYYY-MM-DD) сдвигает видимый старт окна, конец не меняется.\nЧасы работы владельца 09:00–18:00, шаг стартов 15 минут, встреча\nзаканчивается не позже 18:00.",
         parameters: [
           {
             name: "id",
@@ -197,6 +208,15 @@ export const openApiDocument = {
                   type: "array",
                   items: { $ref: "#/components/schemas/Slot" },
                 },
+              },
+            },
+          },
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
               },
             },
           },
@@ -246,6 +266,15 @@ export const openApiDocument = {
               },
             },
           },
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
           "404": {
             description: "The server cannot find the requested resource.",
             content: {
@@ -257,14 +286,6 @@ export const openApiDocument = {
           "409": {
             description:
               "The request conflicts with the current state of the server.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Error" },
-              },
-            },
-          },
-          default: {
-            description: "An unexpected error response.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },

@@ -7,5 +7,5 @@ it('starts the app from the entry point and renders the booking page', async () 
   await import('./main.tsx')
 
   expect(await screen.findByRole('heading', { name: 'Запись на звонок' })).toBeDefined()
-  expect(screen.getByRole('button', { name: 'Записаться' })).toBeDefined()
+  expect(screen.getAllByRole('link', { name: 'Записаться' }).length).toBe(2)
 })
