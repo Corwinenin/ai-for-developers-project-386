@@ -23,6 +23,12 @@ export interface MeetingTypeCreated {
   body: MeetingType;
 }
 
+export interface BadRequestResponse {
+  statusCode: 400;
+
+  body: Error;
+}
+
 export interface Error {
   code: string;
 
@@ -104,7 +110,7 @@ export interface MeetingTypes<Context = unknown> {
   create(
     ctx: Context,
     body: MeetingTypeInput,
-  ): Promise<MeetingTypeCreated | Error>;
+  ): Promise<MeetingTypeCreated | BadRequestResponse>;
 
   /**
    * Прочитать тип встречи.
@@ -118,7 +124,7 @@ export interface MeetingTypes<Context = unknown> {
     ctx: Context,
     id: string,
     body: MeetingTypeInputMergePatchUpdate,
-  ): Promise<MeetingType | NotFoundResponse | Error>;
+  ): Promise<MeetingType | NotFoundResponse | BadRequestResponse>;
 
   /**
    * Удалить тип встречи.
@@ -137,7 +143,7 @@ export interface MeetingTypes<Context = unknown> {
     ctx: Context,
     id: string,
     options?: SlotsOptions,
-  ): Promise<Slot[] | NotFoundResponse>;
+  ): Promise<Slot[] | NotFoundResponse | BadRequestResponse>;
 }
 
 export interface Meetings<Context = unknown> {
@@ -152,5 +158,7 @@ export interface Meetings<Context = unknown> {
   create(
     ctx: Context,
     body: MeetingCreate,
-  ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | Error>;
+  ): Promise<
+    MeetingCreated | NotFoundResponse | OverlapResponse | BadRequestResponse
+  >;
 }

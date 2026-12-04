@@ -46,6 +46,11 @@ function moscowTime(ts: number): string {
   return MOSCOW_TIME.format(new Date(ts))
 }
 
+export function moscowMinutes(ts: number): number {
+  const time = moscowTime(ts).split(':')
+  return Number(time[0]) * 60 + Number(time[1])
+}
+
 function isoMoscow(ts: number): string {
   return new Date(ts + 3 * 60 * 60 * 1000).toISOString().replace('Z', '+03:00')
 }
@@ -65,28 +70,29 @@ export function error(code: string, message: string): Error {
   return { code, message }
 }
 
-export function slotsWindow(store: Store, durationMinutes: number): Slot[] {
+export function slotsWindow(
+  store: Store,
+  durationMinutes: number,
+  fromDate?: string,
+): Slot[] {
   const slots: Slot[] = []
   const today = moscowDay(Date.now())
-  const todayTs = Date.parse(`${today}T00:00:00+03:00`)
+  // Окно не начинается раньше сегодняшнего дня.
+  const startDay = fromDate && fromDate > today ? fromDate : today
+  const startDayTs = Date.parse(`${startDay}T00:00:00+03:00`)
+  const now = Date.now()
   for (let day = 0; day < WINDOW_DAYS; day += 1) {
     for (
       let minutes = WORKING_DAY_START_MINUTES;
-      minutes < WORKING_DAY_END_MINUTES;
+      minutes + durationMinutes <= WORKING_DAY_END_MINUTES;
       minutes += SLOT_STEP_MINUTES
     ) {
-      const startsAt = todayTs + day * 24 * 60 * 60 * 1000 + minutes * 60 * 1000
+      const startsAt = startDayTs + day * 24 * 60 * 60 * 1000 + minutes * 60 * 1000
       const endsAt = startsAt + durationMinutes * 60 * 1000
       slots.push({
         id: slotId(startsAt),
         startsAt: isoMoscow(startsAt),
-        status:
-          startsAt <= Date.now() ||
-          store.meetings.some(
-            (m) => Date.parse(m.startsAt) < endsAt && Date.parse(m.endsAt) > startsAt,
-          )
-            ? 'busy'
-            : 'free',
+        status: startsAt <= now || overlaps(store, startsAt, endsAt) ? 'busy' : 'free',
       })
     }
   }
@@ -98,6 +104,10 @@ export function isAlignedStart(startsAt: string): boolean {
   if (Number.isNaN(ts)) {
     return false
   }
+  // Прошедшее время недоступно для записи.
+  if (ts <= Date.now()) {
+    return false
+  }
   const time = moscowTime(ts).split(':')
   const minutes = Number(time[0]) * 60 + Number(time[1])
   if (
@@ -107,7 +117,10 @@ export function isAlignedStart(startsAt: string): boolean {
   ) {
     return false
   }
-  return moscowDay(ts) === moscowDay(Date.now()) || moscowDay(ts) > moscowDay(Date.now())
+  const dayTs = Date.parse(`${moscowDay(ts)}T00:00:00+03:00`)
+  const todayTs = Date.parse(`${moscowDay(Date.now())}T00:00:00+03:00`)
+  const dayIndex = (dayTs - todayTs) / (24 * 60 * 60 * 1000)
+  return dayIndex >= 0 && dayIndex < WINDOW_DAYS
 }
 
 export function overlaps(

@@ -6,43 +6,66 @@ import {
   MeetingCreated,
   NotFoundResponse,
   OverlapResponse,
-  Error,
+  BadRequestResponse,
   MeetingCreate,
 } from "../generated/models/all/booking-service.js";
 
 import { HttpContext } from "../generated/helpers/router.js";
 
-import { createMeeting, error, isAlignedStart, overlaps, type Store } from "./store.js";
+import {
+  createMeeting,
+  error,
+  isAlignedStart,
+  moscowMinutes,
+  overlaps,
+  WORKING_DAY_END_MINUTES,
+  type Store,
+} from "./store.js"
 
 export class MeetingsImpl implements Meetings<HttpContext> {
   constructor(private readonly store: Store) {}
 
   async list(ctx: HttpContext): Promise<Meeting[]> {
-    const now = Date.now();
+    const now = Date.now()
     return this.store.meetings
       .filter((m) => Date.parse(m.startsAt) >= now)
-      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
   }
 
   async create(
     ctx: HttpContext,
     body: MeetingCreate,
-  ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | Error> {
-    const type = this.store.meetingTypes.find((t) => t.id === body.meetingTypeId);
+  ): Promise<MeetingCreated | NotFoundResponse | OverlapResponse | BadRequestResponse> {
+    const type = this.store.meetingTypes.find((t) => t.id === body.meetingTypeId)
     if (!type) {
-      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") }
     }
     if (!isAlignedStart(body.startsAt)) {
-      return error(
-        "invalid-starts-at",
-        "Старт должен быть в часах работы, на шаге 15 минут и в окне записи",
-      );
+      return {
+        statusCode: 400,
+        body: error(
+          "invalid-starts-at",
+          "Старт должен быть в будущем, в часах работы, на шаге 15 минут и в окне записи",
+        ),
+      }
     }
-    const startsAt = Date.parse(body.startsAt);
-    const endsAt = startsAt + type.durationMinutes * 60 * 1000;
+    const startsAt = Date.parse(body.startsAt)
+    if (moscowMinutes(startsAt) + type.durationMinutes > WORKING_DAY_END_MINUTES) {
+      return {
+        statusCode: 400,
+        body: error(
+          "ends-after-hours",
+          "Встреча должна заканчиваться не позже 18:00",
+        ),
+      }
+    }
+    const endsAt = startsAt + type.durationMinutes * 60 * 1000
     if (overlaps(this.store, startsAt, endsAt)) {
-      return { statusCode: 409, body: error("overlap", "Слот уже занят") };
+      return { statusCode: 409, body: error("overlap", "Слот уже занят") }
     }
-    return { statusCode: 201, body: createMeeting(this.store, body, type.durationMinutes) };
+    return {
+      statusCode: 201,
+      body: createMeeting(this.store, body, type.durationMinutes),
+    }
   }
 }

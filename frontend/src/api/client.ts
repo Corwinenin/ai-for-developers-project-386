@@ -74,13 +74,6 @@ export type MeetingTypesSlotsParams = {
   from?: string;
 };
 
-export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
-export type HTTPStatusCode2xx = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207;
-export type HTTPStatusCode3xx = 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308;
-export type HTTPStatusCode4xx = 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 419 | 420 | 421 | 422 | 423 | 424 | 426 | 428 | 429 | 431 | 451;
-export type HTTPStatusCode5xx = 500 | 501 | 502 | 503 | 504 | 505 | 507 | 511;
-export type HTTPStatusCodes = HTTPStatusCode1xx | HTTPStatusCode2xx | HTTPStatusCode3xx | HTTPStatusCode4xx | HTTPStatusCode5xx;
-
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -149,15 +142,15 @@ export type meetingTypesCreateResponse201 = {
   status: 201
 }
 
-export type meetingTypesCreateResponseDefault = {
+export type meetingTypesCreateResponse400 = {
   data: Error
-  status: Exclude<HTTPStatusCodes, 201>
+  status: 400
 }
 
 export type meetingTypesCreateResponseSuccess = (meetingTypesCreateResponse201) & {
   headers: Headers;
 };
-export type meetingTypesCreateResponseError = (meetingTypesCreateResponseDefault) & {
+export type meetingTypesCreateResponseError = (meetingTypesCreateResponse400) & {
   headers: Headers;
 };
 
@@ -249,20 +242,20 @@ export type meetingTypesUpdateResponse200 = {
   status: 200
 }
 
+export type meetingTypesUpdateResponse400 = {
+  data: Error
+  status: 400
+}
+
 export type meetingTypesUpdateResponse404 = {
   data: Error
   status: 404
 }
 
-export type meetingTypesUpdateResponseDefault = {
-  data: Error
-  status: Exclude<HTTPStatusCodes, 200 | 404>
-}
-
 export type meetingTypesUpdateResponseSuccess = (meetingTypesUpdateResponse200) & {
   headers: Headers;
 };
-export type meetingTypesUpdateResponseError = (meetingTypesUpdateResponse404 | meetingTypesUpdateResponseDefault) & {
+export type meetingTypesUpdateResponseError = (meetingTypesUpdateResponse400 | meetingTypesUpdateResponse404) & {
   headers: Headers;
 };
 
@@ -360,6 +353,11 @@ export type meetingTypesSlotsResponse200 = {
   status: 200
 }
 
+export type meetingTypesSlotsResponse400 = {
+  data: Error
+  status: 400
+}
+
 export type meetingTypesSlotsResponse404 = {
   data: Error
   status: 404
@@ -368,7 +366,7 @@ export type meetingTypesSlotsResponse404 = {
 export type meetingTypesSlotsResponseSuccess = (meetingTypesSlotsResponse200) & {
   headers: Headers;
 };
-export type meetingTypesSlotsResponseError = (meetingTypesSlotsResponse404) & {
+export type meetingTypesSlotsResponseError = (meetingTypesSlotsResponse400 | meetingTypesSlotsResponse404) & {
   headers: Headers;
 };
 
@@ -464,6 +462,11 @@ export type meetingsCreateResponse201 = {
   status: 201
 }
 
+export type meetingsCreateResponse400 = {
+  data: Error
+  status: 400
+}
+
 export type meetingsCreateResponse404 = {
   data: Error
   status: 404
@@ -474,15 +477,10 @@ export type meetingsCreateResponse409 = {
   status: 409
 }
 
-export type meetingsCreateResponseDefault = {
-  data: Error
-  status: Exclude<HTTPStatusCodes, 201 | 404 | 409>
-}
-
 export type meetingsCreateResponseSuccess = (meetingsCreateResponse201) & {
   headers: Headers;
 };
-export type meetingsCreateResponseError = (meetingsCreateResponse404 | meetingsCreateResponse409 | meetingsCreateResponseDefault) & {
+export type meetingsCreateResponseError = (meetingsCreateResponse400 | meetingsCreateResponse404 | meetingsCreateResponse409) & {
   headers: Headers;
 };
 

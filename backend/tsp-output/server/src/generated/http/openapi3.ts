@@ -39,8 +39,9 @@ export const openApiDocument = {
               },
             },
           },
-          default: {
-            description: "An unexpected error response.",
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
@@ -111,16 +112,17 @@ export const openApiDocument = {
               },
             },
           },
-          "404": {
-            description: "The server cannot find the requested resource.",
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
               },
             },
           },
-          default: {
-            description: "An unexpected error response.",
+          "404": {
+            description: "The server cannot find the requested resource.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },
@@ -209,6 +211,15 @@ export const openApiDocument = {
               },
             },
           },
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
           "404": {
             description: "The server cannot find the requested resource.",
             content: {
@@ -255,6 +266,15 @@ export const openApiDocument = {
               },
             },
           },
+          "400": {
+            description:
+              "The server could not understand the request due to invalid syntax.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
           "404": {
             description: "The server cannot find the requested resource.",
             content: {
@@ -266,14 +286,6 @@ export const openApiDocument = {
           "409": {
             description:
               "The request conflicts with the current state of the server.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Error" },
-              },
-            },
-          },
-          default: {
-            description: "An unexpected error response.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },

@@ -10,6 +10,7 @@ import {
   MeetingTypeInputMergePatchUpdate,
   Slot,
   OverlapResponse,
+  BadRequestResponse,
 } from "../generated/models/all/booking-service.js";
 
 import { HttpContext } from "../generated/helpers/router.js";
@@ -19,8 +20,6 @@ import { SlotsOptions } from "../generated/models/synthetic.js";
 import {
   createMeetingType,
   error,
-  isAlignedStart,
-  overlaps,
   slotsWindow,
   typeHasUpcomingMeetings,
   type Store,
@@ -29,74 +28,105 @@ import {
 export class MeetingTypesImpl implements MeetingTypes<HttpContext> {
   constructor(private readonly store: Store) {}
 
+  private findType(id: string) {
+    return this.store.meetingTypes.find((t) => t.id === id)
+  }
+
+  private notFound(): NotFoundResponse {
+    return { statusCode: 404, body: error("not-found", "Тип встречи не найден") }
+  }
+
   async list(ctx: HttpContext): Promise<MeetingType[]> {
-    return this.store.meetingTypes;
+    return this.store.meetingTypes
   }
 
   async create(
     ctx: HttpContext,
     body: MeetingTypeInput,
-  ): Promise<MeetingTypeCreated | Error> {
+  ): Promise<MeetingTypeCreated | BadRequestResponse> {
+    if (body.name.length === 0) {
+      return {
+        statusCode: 400,
+        body: error("empty-name", "Название типа встречи не может быть пустым"),
+      }
+    }
+    if (body.durationMinutes <= 0) {
+      return {
+        statusCode: 400,
+        body: error("invalid-duration", "Длительность должна быть больше нуля"),
+      }
+    }
     return {
       statusCode: 201,
       body: createMeetingType(this.store, body),
-    };
+    }
   }
 
   async read(
     ctx: HttpContext,
     id: string,
   ): Promise<MeetingType | NotFoundResponse> {
-    const found = this.store.meetingTypes.find((t) => t.id === id);
-    return found ?? { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+    return this.findType(id) ?? this.notFound()
   }
 
   async update(
     ctx: HttpContext,
     id: string,
     body: MeetingTypeInputMergePatchUpdate,
-  ): Promise<MeetingType | NotFoundResponse | Error> {
-    const found = this.store.meetingTypes.find((t) => t.id === id);
+  ): Promise<MeetingType | NotFoundResponse | BadRequestResponse> {
+    const found = this.findType(id)
     if (!found) {
-      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+      return this.notFound()
     }
     if (body.name !== undefined && body.name.length === 0) {
-      return error("empty-name", "Название типа встречи не может быть пустым");
+      return {
+        statusCode: 400,
+        body: error("empty-name", "Название типа встречи не может быть пустым"),
+      }
     }
     if (body.durationMinutes !== undefined && body.durationMinutes <= 0) {
-      return error("invalid-duration", "Длительность должна быть больше нуля");
+      return {
+        statusCode: 400,
+        body: error("invalid-duration", "Длительность должна быть больше нуля"),
+      }
     }
-    Object.assign(found, body);
-    return found;
+    Object.assign(found, body)
+    return found
   }
 
   async delete(
     ctx: HttpContext,
     id: string,
   ): Promise<void | NotFoundResponse | OverlapResponse> {
-    const found = this.store.meetingTypes.find((t) => t.id === id);
+    const found = this.findType(id)
     if (!found) {
-      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+      return this.notFound()
     }
     if (typeHasUpcomingMeetings(this.store, id)) {
       return {
         statusCode: 409,
         body: error("has-meetings", "У типа есть предстоящие встречи"),
-      };
+      }
     }
-    this.store.meetingTypes = this.store.meetingTypes.filter((t) => t.id !== id);
-    return;
+    this.store.meetingTypes = this.store.meetingTypes.filter((t) => t.id !== id)
+    return
   }
 
   async slots(
     ctx: HttpContext,
     id: string,
     options?: SlotsOptions,
-  ): Promise<Slot[] | NotFoundResponse> {
-    const found = this.store.meetingTypes.find((t) => t.id === id);
+  ): Promise<Slot[] | NotFoundResponse | BadRequestResponse> {
+    const found = this.findType(id)
     if (!found) {
-      return { statusCode: 404, body: error("not-found", "Тип встречи не найден") };
+      return this.notFound()
     }
-    return slotsWindow(this.store, found.durationMinutes);
+    if (options?.fromDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(options.fromDate)) {
+      return {
+        statusCode: 400,
+        body: error("invalid-from", "Параметр from должен быть датой YYYY-MM-DD"),
+      }
+    }
+    return slotsWindow(this.store, found.durationMinutes, options?.fromDate)
   }
 }

@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import { AddressInfo } from 'node:net'
-import express from 'express'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createBookingServiceRouter } from '../src/generated/http/router.js'
-import { MeetingTypesImpl } from '../src/controllers/meeting-types.js'
-import { MeetingsImpl } from '../src/controllers/meetings.js'
-import { createStore, type Store } from '../src/controllers/store.js'
+import { createBookingServiceRouter } from '../tsp-output/server/src/generated/http/router.js'
+import { MeetingTypesImpl } from '../tsp-output/server/src/controllers/meeting-types.js'
+import { MeetingsImpl } from '../tsp-output/server/src/controllers/meetings.js'
+import { createStore, type Store } from '../tsp-output/server/src/controllers/store.js'
 
 const MOSCOW = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow',
@@ -46,10 +45,9 @@ describe('правила записи', () => {
       new MeetingTypesImpl(store),
       new MeetingsImpl(store),
     )
-    const app = express()
-    app.use(router.expressMiddleware)
+    server = http.createServer((req, res) => router.dispatch(req, res))
     await new Promise<void>((resolve) => {
-      server = app.listen(0, () => resolve())
+      server.listen(0, () => resolve())
     })
     baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`
   })
@@ -67,8 +65,8 @@ describe('правила записи', () => {
     return { status: res.status, body: (await res.json()) as Record<string, unknown> }
   }
 
-  async function slots(typeId: string) {
-    const res = await fetch(`${baseUrl}/meeting-types/${typeId}/slots`)
+  async function slots(typeId: string, query = '') {
+    const res = await fetch(`${baseUrl}/meeting-types/${typeId}/slots${query}`)
     return (await res.json()) as Array<{ id: string; startsAt: string; status: string }>
   }
 
@@ -85,9 +83,9 @@ describe('правила записи', () => {
     typeId = res.body.id as string
   })
 
-  it('отдаёт окно записи: 14 дней, 36 слотов в день, шаг 15 минут, часы 09:00–18:00', async () => {
+  it('отдаёт окно записи: 14 дней, 35 слотов в день для 30 минут, шаг 15 минут, конец до 18:00', async () => {
     const list = await slots(typeId)
-    expect(list).toHaveLength(14 * 36)
+    expect(list).toHaveLength(14 * 35)
     const days = new Set(list.map((s) => MOSCOW_DAY.format(new Date(Date.parse(s.startsAt)))))
     expect(days.size).toBe(14)
     const first = list[0]
@@ -95,9 +93,21 @@ describe('правила записи', () => {
     const second = list[1]
     expect(Date.parse(second.startsAt) - Date.parse(first.startsAt)).toBe(15 * 60 * 1000)
     const last = list[list.length - 1]
-    expect(MOSCOW.format(new Date(Date.parse(last.startsAt)))).toContain('17:45')
+    expect(MOSCOW.format(new Date(Date.parse(last.startsAt)))).toContain('17:30')
     const now = Date.now()
     expect(list.every((s) => s.status === (Date.parse(s.startsAt) > now ? 'free' : 'busy'))).toBe(true)
+  })
+
+  it('принимает параметр from: окно начинается с указанной даты, не раньше сегодня', async () => {
+    const today = MOSCOW_DAY.format(new Date())
+    const tomorrow = MOSCOW_DAY.format(new Date(Date.now() + 24 * 60 * 60 * 1000))
+    const list = await slots(typeId, `?from=${tomorrow}`)
+    const days = [...new Set(list.map((s) => MOSCOW_DAY.format(new Date(Date.parse(s.startsAt)))))]
+    expect(days[0]).toBe(tomorrow)
+    expect(days).toHaveLength(14)
+    expect(days).not.toContain(today)
+    const invalid = await fetch(`${baseUrl}/meeting-types/${typeId}/slots?from=05-12-2026`)
+    expect(invalid.status).toBe(400)
   })
 
   it('записывает гостя на свободный слот, слот становится занятым', async () => {
@@ -212,7 +222,7 @@ describe('правила записи', () => {
       startsAt: moscowIso(Date.parse(target.startsAt) + 7 * 60 * 1000),
       guestName: 'Мимо',
     })
-    expect(odd.status).toBe(200)
+    expect(odd.status).toBe(400)
     expect(odd.body).toMatchObject({ code: 'invalid-starts-at' })
     const unknown = await post('/meetings', {
       meetingTypeId: randomUUID(),
@@ -220,5 +230,40 @@ describe('правила записи', () => {
       guestName: 'Мимо',
     })
     expect(unknown.status).toBe(404)
+  })
+
+  it('отклоняет запись в прошедшее время и за пределами часов', async () => {
+    const now = Date.now()
+    const pastMoscow = moscowIso(now - 60 * 60 * 1000)
+    const past = await post('/meetings', {
+      meetingTypeId: typeId,
+      startsAt: pastMoscow,
+      guestName: 'Опоздавший',
+    })
+    expect(past.status).toBe(400)
+    expect(past.body).toMatchObject({ code: 'invalid-starts-at' })
+
+    const list = await slots(typeId)
+    const target = list.find(
+      (s, i) =>
+        s.status === 'free' &&
+        list[i + 1] !== undefined &&
+        Date.parse(list[i + 1].startsAt) === Date.parse(s.startsAt) + 15 * 60 * 1000,
+    )!
+    const late = await post('/meeting-types', {
+      name: 'Долгий',
+      durationMinutes: 60,
+    })
+    const lateId = late.body.id as string
+    const lateStart = moscowIso(Date.parse(target.startsAt) + 16 * 60 * 60 * 1000)
+    const day = MOSCOW_DAY.format(new Date(Date.parse(target.startsAt) + 16 * 60 * 60 * 1000))
+    const lateSlot = moscowIso(Date.parse(`${day}T17:30:00+03:00`))
+    const beyond = await post('/meetings', {
+      meetingTypeId: lateId,
+      startsAt: lateSlot,
+      guestName: 'Долгая встреча',
+    })
+    expect(beyond.status).toBe(400)
+    expect(beyond.body).toMatchObject({ code: 'ends-after-hours' })
   })
 })
