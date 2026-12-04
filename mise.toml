@@ -84,6 +84,10 @@ run = "npm run build"
 description = "Fail when UI copy uses words banned by GLOSSARY.md"
 run = "scripts/glossary-check.sh"
 
+[tasks.dates]
+description = "Fail when pages or components format dates outside lib/date.ts"
+run = "scripts/date-format-check.sh"
+
 [tasks.workflows]
 description = "Lint the GitHub Actions workflows"
 run = "actionlint"
@@ -107,6 +111,7 @@ depends = [
   "frontend:test",
   "frontend:build",
   "glossary",
+  "dates",
   "workflows",
   "secrets",
 ]
@@ -115,10 +120,21 @@ depends = [
 description = "Build the app image via Docker Compose. Requires the Docker daemon; deliberately not part of check"
 run = "docker compose build"
 
+[tasks."docker:up"]
+description = "Build and start the app container in the background on http://localhost:3000"
+run = "docker compose up --build -d"
+
+[tasks."docker:down"]
+description = "Stop and remove the app container"
+run = "docker compose down"
+
+[tasks."branches:clean"]
+description = "Delete local branches merged into main and prune remote-tracking refs"
+run = "scripts/branches-clean.sh"
 
 [tasks."pre-commit"]
 description = "Fast checks that the git pre-commit hook runs before every commit"
-depends = ["backend:lint", "frontend:lint", "glossary", "workflows", "secrets:staged"]
+depends = ["backend:lint", "frontend:lint", "glossary", "dates", "workflows", "secrets:staged"]
 
 [tasks."hooks:install"]
 description = "Install the git hooks: pre-commit checks and the merged-PR guard before push"

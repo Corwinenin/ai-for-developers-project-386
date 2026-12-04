@@ -16,7 +16,8 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 - Dev servers: `npm run dev` in `frontend/` (port 5173). Backend: `npm run build && npm start` in `backend/tsp-output/server/` (port 3000).
 - `backend:generated` compares the committed state: commit before running the full check.
 - Git hooks: `mise run hooks:install` once per clone. The pre-commit hook runs `mise run pre-commit`; the pre-push hook blocks pushing to a branch whose PR is already merged.
-- Docker: `docker compose up --build` in the repo root builds one image (frontend and backend) and serves it on http://localhost:3000. Requires Docker Desktop running.
+- Docker: `mise run docker:up` builds and starts the container on http://localhost:3000; `mise run docker:down` stops it. `mise run docker:build` only builds. Requires Docker Desktop running.
+- Merged branches: `mise run branches:clean` deletes local branches already in `main` and prunes remote-tracking refs. Add `--remote` when running `scripts/branches-clean.sh` directly to delete merged remote branches too.
 - `backend/tsp-output/server/src/main.ts` is the hand-written production entry (static files from `FRONTEND_DIR`); Docker and `npm start` run it. The scaffold's `index.ts` is deleted: `hsjs-scaffold --force` recreates it without the store wiring and overwrites the controllers, so re-apply them after running it.
 - Backend tests live in `backend/tests/`, outside the generated tree. Run them with `mise run backend:test`.
 
@@ -27,6 +28,8 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 - Do not install `@typespec/best-practices`: its only version requires compiler 0.52 or 0.53.
 - Commit and push only when the user asks. Every push runs `hexlet-check` and `ci`.
 - Before pushing to a branch with a PR, check `gh pr view <branch> --json state`. If the state is `MERGED`, branch from `main` and cherry-pick the new commits: a push to the merged branch does not update the PR. The installed pre-push hook enforces this.
+- Every PR that implements a spec or ticket includes `Closes #N` in the body; after merge, verify the issue is closed. Use `Refs #N` only for supporting PRs.
+- Specs and tickets describe work not yet in `main`. Before creating one, check `git log` and `gh pr list`: if the change is already merged, record it in `docs/specs` or close the issue instead of opening a `ready-for-agent` ticket.
 
 ## Commits
 
