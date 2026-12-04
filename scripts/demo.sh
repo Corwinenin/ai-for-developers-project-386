@@ -1,6 +1,6 @@
 #!/bin/sh
-# Сквозной сценарий записи для демонстрации сервиса.
-# Запись: asciinema rec demo.cast -c 'sh scripts/demo.sh'
+# Сквозной сценарий записи через API для локальной проверки сервиса.
+# Запуск: sh scripts/demo.sh
 set -eux
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
