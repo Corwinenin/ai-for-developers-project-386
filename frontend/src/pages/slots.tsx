@@ -1,146 +1,209 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ru } from 'react-day-picker/locale'
-import { meetingTypesSlots, meetingsCreate, type Slot } from '@/api/client'
-import { formatMoscow } from '@/lib/date'
-import { Button } from '@/components/ui/button'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import {
+  meetingTypesRead,
+  meetingTypesSlots,
+  type MeetingType,
+  type Slot,
+} from '@/api/client'
+import { InfoPanel, type BookingPass } from '@/components/booking'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
-const MOSCOW_DAY = new Intl.DateTimeFormat('en-CA', {
+const MOSCOW_KEY = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Moscow',
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
 })
 
+const DAY_LABEL = new Intl.DateTimeFormat('ru-RU', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+
 const WINDOW_DAYS = 14
+
+/** Локальная полночь календарной даты по Москве: календарь отображает дни в местном времени. */
+function moscowDateAsLocal(date: Date): Date {
+  return new Date(`${MOSCOW_KEY.format(date)}T00:00:00`)
+}
+
+/** Ключ выбранного дня — та самая календарная дата, по которой сгруппированы слоты. */
+function dayKeyOf(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
 
 export function SlotsPage() {
   const { typeId } = useParams()
+  const navigate = useNavigate()
+  const passed = useLocation().state as BookingPass | null
+
+  const [type, setType] = useState<MeetingType | null>(null)
   const [slots, setSlots] = useState<Slot[]>([])
-  const [selectedDay, setSelectedDay] = useState<Date | undefined>(() => new Date())
-  const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [booked, setBooked] = useState<Slot | null>(null)
+  const [selectedDay, setSelectedDay] = useState<Date | undefined>(() =>
+    passed?.day ? new Date(`${passed.day}T00:00:00`) : moscowDateAsLocal(new Date()),
+  )
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(
+    passed?.slotStartsAt
+      ? { id: 'passed', startsAt: passed.slotStartsAt, status: 'free' }
+      : null,
+  )
+  const [guestName] = useState(passed?.guestName ?? '')
 
   useEffect(() => {
-    if (typeId) {
-      void meetingTypesSlots(typeId).then((res) => {
-        if (res.status === 200) {
-          setSlots(res.data)
-        }
-      })
-    }
-  }, [typeId])
-
-  const byDay = useMemo(() => {
-    const map = new Map<string, Slot[]>()
-    for (const slot of slots) {
-      const day = MOSCOW_DAY.format(new Date(slot.startsAt))
-      map.set(day, [...(map.get(day) ?? []), slot])
-    }
-    return map
-  }, [slots])
-
-  const [today] = useState(() => new Date())
-  const [windowEnd] = useState(
-    () => new Date(Date.now() + WINDOW_DAYS * 24 * 60 * 60 * 1000),
-  )
-
-  const daySlots = selectedDay
-    ? byDay.get(MOSCOW_DAY.format(selectedDay)) ?? []
-    : []
-
-  async function book(slot: Slot) {
     if (!typeId) {
       return
     }
-    if (name.trim().length === 0) {
-      setError('Введите имя, чтобы записаться')
-      return
-    }
-    const res = await meetingsCreate({
-      meetingTypeId: typeId,
-      startsAt: slot.startsAt,
-      guestName: name.trim(),
+    void meetingTypesRead(typeId).then((res) => {
+      if (res.status === 200) {
+        setType(res.data)
+      } else {
+        void navigate('/book', { replace: true })
+      }
     })
-    if (res.status !== 201) {
-      setError(res.data.message)
-      return
-    }
-    setError(null)
-    setBooked(slot)
+    void meetingTypesSlots(typeId).then((res) => {
+      if (res.status === 200) {
+        setSlots(res.data)
+      }
+    })
+  }, [typeId, navigate])
+
+  const byDay = new Map<string, Slot[]>()
+  for (const slot of slots) {
+    const key = MOSCOW_KEY.format(new Date(slot.startsAt))
+    byDay.set(key, [...(byDay.get(key) ?? []), slot])
   }
 
-  if (booked) {
+  const daySlots = selectedDay ? byDay.get(dayKeyOf(selectedDay)) ?? [] : []
+  const freeCount = daySlots.filter((s) => s.status === 'free').length
+  const [today] = useState(() => moscowDateAsLocal(new Date()))
+  const [windowEnd] = useState(() => {
+    const end = moscowDateAsLocal(new Date())
+    end.setDate(end.getDate() + WINDOW_DAYS - 1)
+    return end
+  })
+
+  function proceed() {
+    if (!typeId || !selectedSlot) {
+      return
+    }
+    void navigate(`/book/${typeId}/confirm?slot=${encodeURIComponent(selectedSlot.startsAt)}`, {
+      state: { guestName, day: selectedDay ? dayKeyOf(selectedDay) : undefined },
+    })
+  }
+
+  if (!type) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-2xl font-semibold">Вы записаны</h1>
-        <p className="text-muted-foreground">
-          Встреча назначена на {formatMoscow(booked.startsAt)} (Москва).
-        </p>
-        <Link
-          to="/"
-          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-        >
-          На главную
-        </Link>
+      <div className="flex flex-1 items-center justify-center p-6">
+        <p className="text-sm text-muted-foreground">Загрузка…</p>
       </div>
     )
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Выберите время</h1>
-      <div className="flex flex-col gap-6 sm:flex-row">
-        <Calendar
-          mode="single"
-          locale={ru}
-          selected={selectedDay}
-          onSelect={setSelectedDay}
-          disabled={[{ before: today }, { after: windowEnd }]}
-          className="self-start rounded-md border"
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
+      <h1 className="text-2xl font-semibold">Запись на звонок</h1>
+      <div className="grid items-start gap-6 lg:grid-cols-[260px_1fr_320px]">
+        <InfoPanel
+          title="Информация"
+          rows={[
+            { label: 'Тип встречи', value: type.name },
+            {
+              label: 'Выбранная дата',
+              value: selectedDay ? DAY_LABEL.format(selectedDay) : 'Дата не выбрана',
+            },
+            {
+              label: 'Выбранное время',
+              value: selectedSlot
+                ? slotLabel(selectedSlot, type)
+                : 'Время не выбрано',
+            },
+            { label: 'Длительность встречи', value: `${type.durationMinutes} мин` },
+            {
+              label: 'Свободно',
+              value: selectedDay ? `${freeCount} из ${daySlots.length}` : '—',
+            },
+          ]}
         />
-        <div className="flex flex-1 flex-col gap-4">
-          <div className="grid grid-cols-3 gap-2">
-            {daySlots.length === 0 ? (
-              <p className="col-span-3 text-sm text-muted-foreground">
-                На этот день слотов нет.
-              </p>
-            ) : (
-              daySlots.map((slot) => (
-                <Button
-                  key={slot.id}
-                  variant={slot.status === 'busy' ? 'ghost' : 'outline'}
-                  disabled={slot.status === 'busy'}
-                  onClick={() => void book(slot)}
-                >
-                  {new Date(slot.startsAt).toLocaleTimeString('ru-RU', {
-                    timeZone: 'Europe/Moscow',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </Button>
-              ))
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="guestName">Ваше имя</Label>
-            <Input
-              id="guestName"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Как к вам обращаться"
-            />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium text-muted-foreground">Календарь</p>
+          <Calendar
+            mode="single"
+            locale={ru}
+            selected={selectedDay}
+            onSelect={setSelectedDay}
+            disabled={[{ before: today }, { after: windowEnd }]}
+            className="justify-self-start rounded-md border"
+          />
           <p className="text-xs text-muted-foreground">
-            Серые кнопки уже заняты. Часы владельца: 09:00–18:00 по Москве.
+            Часы владельца: 09:00–18:00 (Москва)
           </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-medium text-muted-foreground">Статус слотов</p>
+          {!selectedDay ? (
+            <p className="text-sm text-muted-foreground">Выберите дату в календаре.</p>
+          ) : daySlots.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Нет слотов на этот день.</p>
+          ) : (
+            <div className="flex max-h-[420px] flex-col gap-2 overflow-y-auto">
+              {daySlots.map((slot) => {
+                const busy = slot.status === 'busy'
+                const active = selectedSlot?.startsAt === slot.startsAt
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    disabled={busy}
+                    aria-label={`${slotLabel(slot, type)} ${busy ? 'Занято' : 'Свободно'}`}
+                    onClick={() => setSelectedSlot(slot)}
+                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${
+                      busy
+                        ? 'border-border bg-muted/50 text-muted-foreground'
+                        : active
+                          ? 'border-primary bg-primary/10 text-foreground'
+                          : 'border-border hover:bg-muted/50'
+                    }`}
+                  >
+                    <span>{slotLabel(slot, type)}</span>
+                    <span>{busy ? 'Занято' : 'Свободно'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <div className="mt-auto flex justify-end gap-2">
+            <Link to="/book" className={buttonVariants({ variant: 'outline' })}>
+              <ArrowLeft className="size-4" />
+              Назад
+            </Link>
+            <Button disabled={!selectedSlot} onClick={proceed}>
+              Продолжить
+              <ArrowRight className="size-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </div>
   )
+}
+
+function slotLabel(slot: Slot, type: MeetingType): string {
+  const start = new Date(slot.startsAt)
+  const end = new Date(Date.parse(slot.startsAt) + type.durationMinutes * 60 * 1000)
+  const hm = new Intl.DateTimeFormat('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${hm.format(start)} - ${hm.format(end)}`
 }
