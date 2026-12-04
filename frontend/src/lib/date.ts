@@ -36,5 +36,10 @@ export function moscowHM(iso: string): string {
 /** «09:00 - 09:30» */
 export function slotRange(startsAt: string, durationMinutes: number): string {
   const end = new Date(Date.parse(startsAt) + durationMinutes * 60 * 1000)
-  return `${moscowHM(startsAt)} - ${moscowHM(end.toISOString())}`
+  return slotSpan(startsAt, end.toISOString())
+}
+
+/** «09:00 - 09:30» по известным началу и концу встречи. */
+export function slotSpan(startsAt: string, endsAt: string): string {
+  return `${moscowHM(startsAt)} - ${moscowHM(endsAt)}`
 }

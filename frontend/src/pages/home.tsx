@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const features = [
   'Слоты с шагом 15 минут с 09:00 до 18:00.',
-  'Проверка конфликта при бронировании.',
+  'Проверка пересечения при записи.',
   'Просмотр предстоящих событий в отдельном разделе.',
 ]
 
@@ -19,7 +19,7 @@ export function HomePage() {
         <h1 className="text-3xl font-semibold">Запись на звонок</h1>
         <p className="text-muted-foreground">
           Запишитесь на звонок без лишних шагов. Один экран, понятные слоты, быстрая
-          бронь. Выберите время и запишитесь в пару кликов.
+          запись. Выберите время и запишитесь в пару кликов.
         </p>
         <Link to="/book" className={buttonVariants({ size: 'lg' })}>
           Записаться

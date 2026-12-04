@@ -8,10 +8,9 @@ import {
   type MeetingType,
   type Slot,
 } from '@/api/client'
-import { Button } from '@/components/ui/button'
+import { InfoPanel, type BookingPass } from '@/components/booking'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { moscowDayLabel, slotRange } from '@/lib/date'
 
 const MOSCOW_KEY = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Moscow',
@@ -20,14 +19,20 @@ const MOSCOW_KEY = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
+const DAY_LABEL = new Intl.DateTimeFormat('ru-RU', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+
 const WINDOW_DAYS = 14
 
-interface PassedState {
-  guestName?: string
-  day?: string
-  slotStartsAt?: string
+/** Локальная полночь календарной даты по Москве: календарь отображает дни в местном времени. */
+function moscowDateAsLocal(date: Date): Date {
+  return new Date(`${MOSCOW_KEY.format(date)}T00:00:00`)
 }
 
+/** Ключ выбранного дня — та самая календарная дата, по которой сгруппированы слоты. */
 function dayKeyOf(date: Date): string {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
@@ -38,12 +43,12 @@ function dayKeyOf(date: Date): string {
 export function SlotsPage() {
   const { typeId } = useParams()
   const navigate = useNavigate()
-  const passed = useLocation().state as PassedState | null
+  const passed = useLocation().state as BookingPass | null
 
   const [type, setType] = useState<MeetingType | null>(null)
   const [slots, setSlots] = useState<Slot[]>([])
   const [selectedDay, setSelectedDay] = useState<Date | undefined>(() =>
-    passed?.day ? new Date(`${passed.day}T00:00:00`) : new Date(),
+    passed?.day ? new Date(`${passed.day}T00:00:00`) : moscowDateAsLocal(new Date()),
   )
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(
     passed?.slotStartsAt
@@ -78,10 +83,12 @@ export function SlotsPage() {
 
   const daySlots = selectedDay ? byDay.get(dayKeyOf(selectedDay)) ?? [] : []
   const freeCount = daySlots.filter((s) => s.status === 'free').length
-  const [windowEnd] = useState(
-    () => new Date(Date.now() + WINDOW_DAYS * 24 * 60 * 60 * 1000),
-  )
-  const [today] = useState(() => new Date())
+  const [today] = useState(() => moscowDateAsLocal(new Date()))
+  const [windowEnd] = useState(() => {
+    const end = moscowDateAsLocal(new Date())
+    end.setDate(end.getDate() + WINDOW_DAYS - 1)
+    return end
+  })
 
   function proceed() {
     if (!typeId || !selectedSlot) {
@@ -92,44 +99,39 @@ export function SlotsPage() {
     })
   }
 
+  if (!type) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <p className="text-sm text-muted-foreground">Загрузка…</p>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
+      <h1 className="text-2xl font-semibold">Запись на звонок</h1>
       <div className="grid items-start gap-6 lg:grid-cols-[260px_1fr_320px]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Запись на звонок</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 text-sm">
-            <div>
-              <p className="text-muted-foreground">Тип встречи</p>
-              <p>{type?.name ?? '—'}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Выбранная дата</p>
-              <p>
-                {selectedDay && daySlots.length > 0
-                  ? moscowDayLabel(daySlots[0].startsAt)
-                  : 'Дата не выбрана'}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Выбранное время</p>
-              <p>
-                {selectedSlot
-                  ? slotRange(selectedSlot.startsAt, type?.durationMinutes ?? 30)
-                  : 'Время не выбрано'}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Длительность встречи</p>
-              <p>{type ? `${type.durationMinutes} мин` : '—'}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Свободно</p>
-              <p>{selectedDay ? `${freeCount} из ${daySlots.length}` : '—'}</p>
-            </div>
-          </CardContent>
-        </Card>
+        <InfoPanel
+          title="Информация"
+          rows={[
+            { label: 'Тип встречи', value: type.name },
+            {
+              label: 'Выбранная дата',
+              value: selectedDay ? DAY_LABEL.format(selectedDay) : 'Дата не выбрана',
+            },
+            {
+              label: 'Выбранное время',
+              value: selectedSlot
+                ? slotLabel(selectedSlot, type)
+                : 'Время не выбрано',
+            },
+            { label: 'Длительность встречи', value: `${type.durationMinutes} мин` },
+            {
+              label: 'Свободно',
+              value: selectedDay ? `${freeCount} из ${daySlots.length}` : '—',
+            },
+          ]}
+        />
 
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-muted-foreground">Календарь</p>
@@ -162,6 +164,7 @@ export function SlotsPage() {
                     key={slot.id}
                     type="button"
                     disabled={busy}
+                    aria-label={`${slotLabel(slot, type)} ${busy ? 'Занято' : 'Свободно'}`}
                     onClick={() => setSelectedSlot(slot)}
                     className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${
                       busy
@@ -171,7 +174,7 @@ export function SlotsPage() {
                           : 'border-border hover:bg-muted/50'
                     }`}
                   >
-                    <span>{slotRange(slot.startsAt, type?.durationMinutes ?? 30)}</span>
+                    <span>{slotLabel(slot, type)}</span>
                     <span>{busy ? 'Занято' : 'Свободно'}</span>
                   </button>
                 )
@@ -179,10 +182,10 @@ export function SlotsPage() {
             </div>
           )}
           <div className="mt-auto flex justify-end gap-2">
-            <Button variant="outline" render={<Link to="/book" />}>
+            <Link to="/book" className={buttonVariants({ variant: 'outline' })}>
               <ArrowLeft className="size-4" />
               Назад
-            </Button>
+            </Link>
             <Button disabled={!selectedSlot} onClick={proceed}>
               Продолжить
               <ArrowRight className="size-4" />
@@ -192,4 +195,15 @@ export function SlotsPage() {
       </div>
     </div>
   )
+}
+
+function slotLabel(slot: Slot, type: MeetingType): string {
+  const start = new Date(slot.startsAt)
+  const end = new Date(Date.parse(slot.startsAt) + type.durationMinutes * 60 * 1000)
+  const hm = new Intl.DateTimeFormat('ru-RU', {
+    timeZone: 'Europe/Moscow',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${hm.format(start)} - ${hm.format(end)}`
 }

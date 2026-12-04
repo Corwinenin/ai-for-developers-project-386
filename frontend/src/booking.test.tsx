@@ -97,11 +97,19 @@ it('гость проходит запись: слот, «Продолжить»
 
   await screen.findByText('Статус слотов')
 
-  const slot = await screen.findByRole('button', { name: /10:00 - 10:30/ })
+  const busySlot = screen.getByRole('button', { name: /09:00 - 09:30 Занято/ })
+  expect(busySlot.hasAttribute('disabled')).toBe(true)
+
+  const next = screen.getByRole('button', { name: 'Продолжить' })
+  expect(next.hasAttribute('disabled')).toBe(true)
+
+  const slot = screen.getByRole('button', { name: /10:00 - 10:30 Свободно/ })
+  expect(slot.hasAttribute('disabled')).toBe(false)
   fireEvent.click(slot)
 
-  const next = await screen.findByRole('button', { name: 'Продолжить' })
-  fireEvent.click(next)
+  const nextReady = await screen.findByRole('button', { name: 'Продолжить' })
+  expect(nextReady.hasAttribute('disabled')).toBe(false)
+  fireEvent.click(nextReady)
 
   await screen.findByText('Подтверждение записи')
 
@@ -118,7 +126,7 @@ it('гость проходит запись: слот, «Продолжить»
 
   fireEvent.click(screen.getByRole('button', { name: 'Подтвердить запись' }))
 
-  expect(await screen.findByText('Бронь подтверждена. До встречи!')).toBeDefined()
+  expect(await screen.findByText('Встреча подтверждена. До встречи!')).toBeDefined()
   const posted = fetchMock.mock.calls.find(
     (call) => String(call[0]).endsWith('/meetings'),
   )?.[1] as RequestInit
@@ -139,7 +147,7 @@ it('занятый слот на подтверждении показывает
 
   await screen.findByText('Статус слотов')
 
-  fireEvent.click(await screen.findByRole('button', { name: /10:00 - 10:30/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /10:00 - 10:30 Свободно/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
 
   await screen.findByText('Подтверждение записи')
