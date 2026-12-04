@@ -11,34 +11,15 @@ import {
 import { InfoPanel, type BookingPass } from '@/components/booking'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-
-const MOSCOW_KEY = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Moscow',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-const DAY_LABEL = new Intl.DateTimeFormat('ru-RU', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-})
+import {
+  calendarDayKey,
+  calendarDayLabel,
+  moscowDateAsLocal,
+  moscowDayKey,
+  slotRange,
+} from '@/lib/date'
 
 const WINDOW_DAYS = 14
-
-/** Локальная полночь календарной даты по Москве: календарь отображает дни в местном времени. */
-function moscowDateAsLocal(date: Date): Date {
-  return new Date(`${MOSCOW_KEY.format(date)}T00:00:00`)
-}
-
-/** Ключ выбранного дня — та самая календарная дата, по которой сгруппированы слоты. */
-function dayKeyOf(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
 
 export function SlotsPage() {
   const { typeId } = useParams()
@@ -77,11 +58,11 @@ export function SlotsPage() {
 
   const byDay = new Map<string, Slot[]>()
   for (const slot of slots) {
-    const key = MOSCOW_KEY.format(new Date(slot.startsAt))
+    const key = moscowDayKey(slot.startsAt)
     byDay.set(key, [...(byDay.get(key) ?? []), slot])
   }
 
-  const daySlots = selectedDay ? byDay.get(dayKeyOf(selectedDay)) ?? [] : []
+  const daySlots = selectedDay ? byDay.get(calendarDayKey(selectedDay)) ?? [] : []
   const freeCount = daySlots.filter((s) => s.status === 'free').length
   const [today] = useState(() => moscowDateAsLocal(new Date()))
   const [windowEnd] = useState(() => {
@@ -95,7 +76,7 @@ export function SlotsPage() {
       return
     }
     void navigate(`/book/${typeId}/confirm?slot=${encodeURIComponent(selectedSlot.startsAt)}`, {
-      state: { guestName, day: selectedDay ? dayKeyOf(selectedDay) : undefined },
+      state: { guestName, day: selectedDay ? calendarDayKey(selectedDay) : undefined },
     })
   }
 
@@ -117,12 +98,12 @@ export function SlotsPage() {
             { label: 'Тип встречи', value: type.name },
             {
               label: 'Выбранная дата',
-              value: selectedDay ? DAY_LABEL.format(selectedDay) : 'Дата не выбрана',
+              value: selectedDay ? calendarDayLabel(selectedDay) : 'Дата не выбрана',
             },
             {
               label: 'Выбранное время',
               value: selectedSlot
-                ? slotLabel(selectedSlot, type)
+                ? slotRange(selectedSlot.startsAt, type.durationMinutes)
                 : 'Время не выбрано',
             },
             { label: 'Длительность встречи', value: `${type.durationMinutes} мин` },
@@ -164,7 +145,7 @@ export function SlotsPage() {
                     key={slot.id}
                     type="button"
                     disabled={busy}
-                    aria-label={`${slotLabel(slot, type)} ${busy ? 'Занято' : 'Свободно'}`}
+                    aria-label={`${slotRange(slot.startsAt, type.durationMinutes)} ${busy ? 'Занято' : 'Свободно'}`}
                     onClick={() => setSelectedSlot(slot)}
                     className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${
                       busy
@@ -174,7 +155,7 @@ export function SlotsPage() {
                           : 'border-border hover:bg-muted/50'
                     }`}
                   >
-                    <span>{slotLabel(slot, type)}</span>
+                    <span>{slotRange(slot.startsAt, type.durationMinutes)}</span>
                     <span>{busy ? 'Занято' : 'Свободно'}</span>
                   </button>
                 )
@@ -195,15 +176,4 @@ export function SlotsPage() {
       </div>
     </div>
   )
-}
-
-function slotLabel(slot: Slot, type: MeetingType): string {
-  const start = new Date(slot.startsAt)
-  const end = new Date(Date.parse(slot.startsAt) + type.durationMinutes * 60 * 1000)
-  const hm = new Intl.DateTimeFormat('ru-RU', {
-    timeZone: 'Europe/Moscow',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-  return `${hm.format(start)} - ${hm.format(end)}`
 }
