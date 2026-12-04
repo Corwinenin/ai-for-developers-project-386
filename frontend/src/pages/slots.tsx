@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ru } from 'react-day-picker/locale'
 import { meetingTypesSlots, meetingsCreate, type Slot } from '@/api/client'
 import { formatMoscow } from '@/lib/date'
@@ -49,6 +49,8 @@ export function SlotsPage() {
     [],
   )
 
+  const today = useMemo(() => new Date(), [])
+
   const daySlots = selectedDay
     ? byDay.get(MOSCOW_DAY.format(selectedDay)) ?? []
     : []
@@ -81,9 +83,12 @@ export function SlotsPage() {
         <p className="text-muted-foreground">
           Встреча назначена на {formatMoscow(booked.startsAt)} (Москва).
         </p>
-        <Button variant="outline" render={<a href="/" />}>
+        <Link
+          to="/"
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
           На главную
-        </Button>
+        </Link>
       </div>
     )
   }
@@ -97,7 +102,7 @@ export function SlotsPage() {
           locale={ru}
           selected={selectedDay}
           onSelect={setSelectedDay}
-          disabled={[{ after: windowEnd }]}
+          disabled={[{ before: today }, { after: windowEnd }]}
           className="self-start rounded-md border"
         />
         <div className="flex flex-1 flex-col gap-4">
