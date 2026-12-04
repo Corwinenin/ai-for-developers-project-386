@@ -80,6 +80,10 @@ depends = ["install"]
 dir = "frontend"
 run = "npm run build"
 
+[tasks.glossary]
+description = "Fail when UI copy uses words banned by GLOSSARY.md"
+run = "scripts/glossary-check.sh"
+
 [tasks.workflows]
 description = "Lint the GitHub Actions workflows"
 run = "actionlint"
@@ -102,6 +106,7 @@ depends = [
   "frontend:lint",
   "frontend:test",
   "frontend:build",
+  "glossary",
   "workflows",
   "secrets",
 ]
@@ -113,8 +118,11 @@ run = "docker compose build"
 
 [tasks."pre-commit"]
 description = "Fast checks that the git pre-commit hook runs before every commit"
-depends = ["backend:lint", "frontend:lint", "workflows", "secrets:staged"]
+depends = ["backend:lint", "frontend:lint", "glossary", "workflows", "secrets:staged"]
 
 [tasks."hooks:install"]
-description = "Install the git pre-commit hook that runs mise run pre-commit"
-run = "mise generate git-pre-commit --write --task=pre-commit"
+description = "Install the git hooks: pre-commit checks and the merged-PR guard before push"
+run = [
+  "mise generate git-pre-commit --write --task=pre-commit",
+  "install -m 755 scripts/git-hooks/pre-push \"$(git rev-parse --git-path hooks)/pre-push\"",
+]

@@ -1,8 +1,7 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
-import { fireEvent, screen } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 
 const todayMoscow = new Intl.DateTimeFormat('en-CA', {
@@ -66,9 +65,7 @@ const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
 })
 
 function renderApp(route: string) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  createRoot(container).render(
+  render(
     <StrictMode>
       <MemoryRouter initialEntries={[route]}>
         <App />
@@ -79,10 +76,6 @@ function renderApp(route: string) {
 
 beforeAll(() => {
   vi.stubGlobal('fetch', fetchMock)
-})
-
-afterEach(() => {
-  document.body.innerHTML = ''
 })
 
 afterAll(() => {
@@ -98,17 +91,17 @@ it('гость проходит запись: слот, «Продолжить»
   await screen.findByText('Статус слотов')
 
   const busySlot = screen.getByRole('button', { name: /09:00 - 09:30 Занято/ })
-  expect(busySlot.hasAttribute('disabled')).toBe(true)
+  expect(busySlot).toBeDisabled()
 
   const next = screen.getByRole('button', { name: 'Продолжить' })
-  expect(next.hasAttribute('disabled')).toBe(true)
+  expect(next).toBeDisabled()
 
   const slot = screen.getByRole('button', { name: /10:00 - 10:30 Свободно/ })
-  expect(slot.hasAttribute('disabled')).toBe(false)
+  expect(slot).toBeEnabled()
   fireEvent.click(slot)
 
   const nextReady = await screen.findByRole('button', { name: 'Продолжить' })
-  expect(nextReady.hasAttribute('disabled')).toBe(false)
+  expect(nextReady).toBeEnabled()
   fireEvent.click(nextReady)
 
   await screen.findByText('Подтверждение записи')
@@ -122,11 +115,11 @@ it('гость проходит запись: слот, «Продолжить»
   await screen.findByText('Статус слотов')
 
   fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
-  expect((await screen.findByLabelText('Имя') as HTMLInputElement).value).toBe('Иван')
+  expect(await screen.findByLabelText('Имя')).toHaveValue('Иван')
 
   fireEvent.click(screen.getByRole('button', { name: 'Подтвердить запись' }))
 
-  expect(await screen.findByText('Встреча подтверждена. До встречи!')).toBeDefined()
+  expect(await screen.findByText('Встреча подтверждена. До встречи!')).toBeInTheDocument()
   const posted = fetchMock.mock.calls.find(
     (call) => String(call[0]).endsWith('/meetings'),
   )?.[1] as RequestInit
@@ -154,5 +147,5 @@ it('занятый слот на подтверждении показывает
   fireEvent.change(await screen.findByLabelText('Имя'), { target: { value: 'Пётр' } })
   fireEvent.click(screen.getByRole('button', { name: 'Подтвердить запись' }))
 
-  expect(await screen.findByText('Слот уже занят, выберите другое время')).toBeDefined()
+  expect(await screen.findByText('Слот уже занят, выберите другое время')).toBeInTheDocument()
 })

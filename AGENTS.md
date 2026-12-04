@@ -4,9 +4,10 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 
 ## Layout
 
-- `backend/`: TypeSpec contract `main.tsp` (MVP booking API from issue #5). The Express server is generated into `backend/tsp-output/server/`. Booking logic lives in `src/controllers/store.ts` (in-memory, reset on restart); controllers implement the API over that store. `hsjs-scaffold --force` overwrites the controllers: re-apply `store.ts` wiring afterwards.
+- `backend/`: TypeSpec contract `main.tsp` (MVP booking API from issue #5). The Express server is generated into `backend/tsp-output/server/`. Booking logic lives in `backend/tsp-output/server/src/controllers/store.ts` (in-memory, reset on restart); controllers implement the API over that store. `hsjs-scaffold --force` overwrites the controllers: re-apply `store.ts` wiring afterwards.
 - `frontend/`: React, Vite, TypeScript, shadcn/ui. Talks to the backend via the generated Orval client (`src/api/client.ts`).
-- `scripts/`: helpers for mise tasks.
+- `scripts/`: helpers for mise tasks, including the git hooks source in `scripts/git-hooks/`.
+- Visual reference: `docs/screenshots/hexlet/` holds the Hexlet screens the UI must match. The README section «Ожидаемый интерфейс» describes the same screens.
 - `.github/workflows/`: `ci.yml` is ours, `hexlet-check.yml` belongs to Hexlet.
 
 ## Commands
@@ -14,7 +15,7 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 - `mise install` once, then `mise run check` before pushing. It runs every check. `mise tasks` lists the single tasks.
 - Dev servers: `npm run dev` in `frontend/` (port 5173). Backend: `npm run build && npm start` in `backend/tsp-output/server/` (port 3000).
 - `backend:generated` compares the committed state: commit before running the full check.
-- Git pre-commit hook: `mise run hooks:install` once per clone.
+- Git hooks: `mise run hooks:install` once per clone. The pre-commit hook runs `mise run pre-commit`; the pre-push hook blocks pushing to a branch whose PR is already merged.
 - Docker: `docker compose up --build` in the repo root builds one image (frontend and backend) and serves it on http://localhost:3000. Requires Docker Desktop running.
 - `backend/tsp-output/server/src/main.ts` is the hand-written production entry (static files from `FRONTEND_DIR`); Docker and `npm start` run it. The scaffold's `index.ts` is deleted: `hsjs-scaffold --force` recreates it without the store wiring and overwrites the controllers, so re-apply them after running it.
 - Backend tests live in `backend/tests/`, outside the generated tree. Run them with `mise run backend:test`.
@@ -25,6 +26,7 @@ Hexlet course project «Запись на звонок»: a simplified booking s
 - Do not edit, delete, or rename `.github/workflows/hexlet-check.yml`. Do not rename the repository.
 - Do not install `@typespec/best-practices`: its only version requires compiler 0.52 or 0.53.
 - Commit and push only when the user asks. Every push runs `hexlet-check` and `ci`.
+- Before pushing to a branch with a PR, check `gh pr view <branch> --json state`. If the state is `MERGED`, branch from `main` and cherry-pick the new commits: a push to the merged branch does not update the PR. The installed pre-push hook enforces this.
 
 ## Commits
 
