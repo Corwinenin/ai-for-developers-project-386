@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Не даём запушить в ветку, PR которой уже смержен: такой пуш не попадёт
+# в PR, и изменения придётся переносить отдельной веткой.
+branch="${1:-$(git symbolic-ref --short -q HEAD || true)}"
+
+if [ -z "$branch" ]; then
+  exit 0
+fi
+
+if ! command -v gh >/dev/null 2>&1; then
+  exit 0
+fi
+
+state=$(gh pr view "$branch" --json state --jq .state 2>/dev/null || true)
+
+if [ "$state" = "MERGED" ]; then
+  echo "PR для ветки $branch уже смержен." >&2
+  echo "Создайте новую ветку от main и перенесите в неё коммиты." >&2
+  exit 1
+fi
