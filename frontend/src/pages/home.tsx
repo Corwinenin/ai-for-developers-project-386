@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const features = [
@@ -16,9 +16,12 @@ export function HomePage() {
         <p className="text-muted-foreground">
           Выберите тип встречи и удобное время, чтобы записаться на звонок.
         </p>
-        <Button size="lg" render={<Link to="/book" />}>
+        <Link
+          to="/book"
+          className={buttonVariants({ size: 'lg' })}
+        >
           Записаться
-        </Button>
+        </Link>
       </div>
 
       <Card className="w-full max-w-xl">
