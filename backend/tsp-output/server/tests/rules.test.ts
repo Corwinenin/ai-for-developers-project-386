@@ -133,14 +133,31 @@ describe('правила записи', () => {
   })
 
   it('разрешает касание: следующая встреча начинается в момент окончания предыдущей', async () => {
-    const list = await slots(typeId)
-    const target = list.find((s) => s.status === 'free')!
+    const type = await post('/meeting-types', {
+      name: 'Касание',
+      durationMinutes: 30,
+    })
+    const typeIdTouch = type.body.id as string
+    const list = await slots(typeIdTouch)
+    const target = list.find(
+      (s, i) =>
+        s.status === 'free' &&
+        list[i + 2] !== undefined &&
+        list[i + 2].status === 'free' &&
+        Date.parse(list[i + 2].startsAt) === Date.parse(s.startsAt) + 30 * 60 * 1000,
+    )!
     const res = await post('/meetings', {
-      meetingTypeId: typeId,
+      meetingTypeId: typeIdTouch,
+      startsAt: target.startsAt,
+      guestName: 'Первый из пары',
+    })
+    expect(res.status).toBe(201)
+    const touch = await post('/meetings', {
+      meetingTypeId: typeIdTouch,
       startsAt: moscowIso(Date.parse(target.startsAt) + 30 * 60 * 1000),
       guestName: 'Сосед',
     })
-    expect(res.status).toBe(201)
+    expect(touch.status).toBe(201)
   })
 
   it('при двух одновременных запросах на один слот проходит только один', async () => {
