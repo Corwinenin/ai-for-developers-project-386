@@ -26,12 +26,6 @@ const MOSCOW_KEY = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
-const DAY_LABEL = new Intl.DateTimeFormat('ru-RU', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-})
-
 export function formatMoscow(iso: string): string {
   return MOSCOW.format(new Date(iso))
 }
@@ -64,11 +58,6 @@ export function calendarDayKey(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-/** «суббота, 5 декабря» для локальной даты календаря. */
-export function calendarDayLabel(date: Date): string {
-  return DAY_LABEL.format(date)
-}
-
 /** «09:00 - 09:30» */
 export function slotRange(startsAt: string, durationMinutes: number): string {
   const end = new Date(Date.parse(startsAt) + durationMinutes * 60 * 1000)
@@ -78,4 +67,9 @@ export function slotRange(startsAt: string, durationMinutes: number): string {
 /** «09:00 - 09:30» по известным началу и концу встречи. */
 export function slotSpan(startsAt: string, endsAt: string): string {
   return `${moscowHM(startsAt)} - ${moscowHM(endsAt)}`
+}
+
+/** «среда, 9 декабря, 09:00 - 09:30 (Москва).» */
+export function meetingLine(startsAt: string, durationMinutes: number): string {
+  return `${moscowDayLabel(startsAt)}, ${slotRange(startsAt, durationMinutes)} (Москва).`
 }
