@@ -1,32 +1,13 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { type MeetingType } from '@/api/client'
+
+/** Компактная строка типа встречи и длительности для экранов записи. */
+export function TypeDurationLine({ type }: { type: MeetingType }) {
+  return <p className="text-sm text-muted-foreground">{type.name} · {type.durationMinutes} мин</p>
+}
 
 /** Состояние, передаваемое между шагами записи через location.state. */
 export interface BookingPass {
   guestName?: string
   day?: string
   slotStartsAt?: string
-}
-
-export function InfoPanel({
-  title,
-  rows,
-}: {
-  title: string
-  rows: Array<{ label: string; value: string }>
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm">
-        {rows.map((row) => (
-          <div key={row.label}>
-            <p className="text-muted-foreground">{row.label}</p>
-            <p>{row.value}</p>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  )
 }

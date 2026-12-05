@@ -8,12 +8,11 @@ import {
   type MeetingType,
   type Slot,
 } from '@/api/client'
-import { InfoPanel, type BookingPass } from '@/components/booking'
+import { TypeDurationLine, type BookingPass } from '@/components/booking'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
   calendarDayKey,
-  calendarDayLabel,
   moscowDateAsLocal,
   moscowDayKey,
   slotRange,
@@ -63,7 +62,6 @@ export function SlotsPage() {
   }
 
   const daySlots = selectedDay ? byDay.get(calendarDayKey(selectedDay)) ?? [] : []
-  const freeCount = daySlots.filter((s) => s.status === 'free').length
   const [today] = useState(() => moscowDateAsLocal(new Date()))
   const [windowEnd] = useState(() => {
     const end = moscowDateAsLocal(new Date())
@@ -90,30 +88,8 @@ export function SlotsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Запись на звонок</h1>
-      <div className="grid items-start gap-6 lg:grid-cols-[260px_1fr_320px]">
-        <InfoPanel
-          title="Информация"
-          rows={[
-            { label: 'Тип встречи', value: type.name },
-            {
-              label: 'Выбранная дата',
-              value: selectedDay ? calendarDayLabel(selectedDay) : 'Дата не выбрана',
-            },
-            {
-              label: 'Выбранное время',
-              value: selectedSlot
-                ? slotRange(selectedSlot.startsAt, type.durationMinutes)
-                : 'Время не выбрано',
-            },
-            { label: 'Длительность встречи', value: `${type.durationMinutes} мин` },
-            {
-              label: 'Свободно',
-              value: selectedDay ? `${freeCount} из ${daySlots.length}` : '—',
-            },
-          ]}
-        />
-
+      <TypeDurationLine type={type} />
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-muted-foreground">Календарь</p>
           <Calendar

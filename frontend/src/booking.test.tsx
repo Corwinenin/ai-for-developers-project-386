@@ -90,6 +90,9 @@ it('гость проходит запись: слот, «Продолжить»
 
   await screen.findByText('Статус слотов')
 
+  expect(screen.queryByText('Информация')).not.toBeInTheDocument()
+  expect(screen.getByText('Звонок · 30 мин')).toBeInTheDocument()
+
   const busySlot = screen.getByRole('button', { name: /09:00 - 09:30 Занято/ })
   expect(busySlot).toBeDisabled()
 
