@@ -16,9 +16,9 @@ RUN cd tsp-output/server && npm ci && npm run build && npm prune --omit=dev
 
 FROM node:26.13.1-slim
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000 FRONTEND_DIR=/app/frontend/dist
+ENV NODE_ENV=production PORT=8080 FRONTEND_DIR=/app/frontend/dist
 COPY --from=backend /app/backend/tsp-output/server /app/server
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 WORKDIR /app/server
-EXPOSE 3000
+EXPOSE 8080
 CMD ["node", "dist/src/main.js"]
